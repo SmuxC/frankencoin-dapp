@@ -8,6 +8,7 @@ const TokenLogo = dynamic(() => import("../TokenLogo"), { ssr: false });
 interface Props {
 	label?: string;
 	symbol: string;
+	hideLogo?: boolean;
 	placeholder?: string;
 	balanceLabel?: string;
 	min?: bigint;
@@ -39,6 +40,7 @@ export default function TokenInput({
 	label = "Send",
 	placeholder = "Amount",
 	symbol,
+	hideLogo,
 	min,
 	max,
 	reset,
@@ -105,9 +107,11 @@ export default function TokenInput({
 						)}
 					</div>
 
-					<div className="mr-2">
-						<TokenLogo currency={symbol} size={6} chain={chain} />
-					</div>
+					{!hideLogo && (
+						<div className="mr-2">
+							<TokenLogo currency={symbol} size={6} chain={chain} />
+						</div>
+					)}
 
 					<div className="text-card-input-label text-left">{symbol}</div>
 				</div>

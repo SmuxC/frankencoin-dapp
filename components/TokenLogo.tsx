@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function TokenLogo({ currency, size = 8, chain }: Props) {
-	const [imgExist, setImgExist] = useState(true);
+	const [imgExist, setImgExist] = useState(!!currency);
 	const [src, setSrc] = useState(`/coin/${currency?.toLowerCase()}.svg`);
 	const onImageError = (e: any) => {
 		const src = e.target.src;
@@ -24,7 +24,7 @@ export default function TokenLogo({ currency, size = 8, chain }: Props) {
 
 	useEffect(() => {
 		setSrc(`/coin/${currency?.toLowerCase()}.svg`);
-		setImgExist(true);
+		setImgExist(!!currency);
 	}, [currency]);
 
 	return imgExist ? (

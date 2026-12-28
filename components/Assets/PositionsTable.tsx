@@ -1,5 +1,7 @@
 import { ChainId } from "@frankencoin/zchf";
 import { PositionAsset, Token } from "../../lib/onchain/assets";
+import { useExit } from "../Exits/ExitContext";
+import PositionExit from "../Exits/PositionExit";
 import AssetTable, { Cell, TokenCell } from "./AssetTable";
 import { amount, NOT_READABLE, toNumber, tokenAmount, zchf } from "./format";
 import { positionState } from "./positionState";
@@ -11,6 +13,7 @@ const collateralValue = (p: PositionAsset) =>
 	p.collateralBalance === undefined || p.price === undefined ? undefined : (p.collateralBalance * p.price) / 10n ** 18n;
 
 export default function PositionsTable({ chainId, positions, now }: { chainId: ChainId; positions: PositionAsset[]; now: number }) {
+	const exit = useExit();
 	const isForSale = positions.some((p) => p.collateralBalance !== 0n && positionState(p, now).isForSale);
 
 	return (
@@ -20,6 +23,7 @@ export default function PositionsTable({ chainId, positions, now }: { chainId: C
 				rows={positions}
 				rowKey={(p) => p.address}
 				defaultTab="State"
+				action={exit && ((p) => <PositionExit position={p} />)}
 				columns={[
 					{
 						header: "Collateral",
@@ -29,6 +33,7 @@ export default function PositionsTable({ chainId, positions, now }: { chainId: C
 							<TokenCell
 								chainId={chainId}
 								symbol={p.collateral?.symbol ?? ""}
+								collateral={p.collateral?.address}
 								address={p.address}
 								value={
 									<>

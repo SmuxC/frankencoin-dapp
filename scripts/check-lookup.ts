@@ -8,7 +8,7 @@ import { ADDRESS, ChainId, FrankencoinABI, PositionV2ABI, SavingsABI, SupportedC
 import { Assets, findAssets } from "../lib/onchain/assets";
 import { AMPLIFIERS, POSITION_FACTORIES } from "../lib/onchain/addresses";
 import { Reader } from "../lib/onchain/batch";
-import { getSources, httpSource, publicRpcUrls, RpcSource, walletSource } from "../lib/onchain/rpc";
+import { ethCall, getSources, httpSource, publicRpcUrls, RpcSource, walletSource } from "../lib/onchain/rpc";
 
 const API = "https://api.frankencoin.com";
 const CONCURRENCY = 4;
@@ -131,15 +131,15 @@ async function badRpcs() {
 	const real = httpSource(publicRpcUrls(1)[0]);
 	const owner = (await api("/positions/list")).list.find((p: any) => !p.closed && !p.denied && BigInt(p.minted) > 0n).owner as Address;
 	const expected = (await findAssets(1, owner, [real])).positions.length;
-	const source = (label: string, ethCall: RpcSource["ethCall"], isReady?: RpcSource["isReady"]): RpcSource => ({
+	const source = (label: string, call: (to: Address, data: Hex) => Promise<Hex>, isReady?: RpcSource["isReady"]): RpcSource => ({
 		kind: "custom",
 		label,
-		ethCall,
+		request: (_, [{ to, data }]: any) => call(to, data),
 		isReady,
 	});
 
 	const limited = source("limited", (to, data) =>
-		data.length > 120_000 ? Promise.reject(new Error("too large")) : real.ethCall(to, data)
+		data.length > 120_000 ? Promise.reject(new Error("too large")) : ethCall(real, to, data)
 	);
 	const a = await findAssets(1, owner, [limited, real]);
 	check(
@@ -167,7 +167,7 @@ async function badRpcs() {
 
 	const provider = (chainId: string) => ({
 		request: async ({ method, params }: { method: string; params?: any }) =>
-			method === "eth_chainId" ? chainId : real.ethCall(params[0].to, params[0].data),
+			method === "eth_chainId" ? chainId : ethCall(real, params[0].to, params[0].data),
 	});
 	await next("wallet on another network", walletSource(provider("0xa"), 1));
 	const w = await findAssets(1, owner, [walletSource(provider("0x1"), 1), real]);

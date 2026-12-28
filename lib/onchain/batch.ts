@@ -10,7 +10,7 @@ import {
 	multicall3Abi,
 	parseAbi,
 } from "viem";
-import { RpcSource, SourceKind, SourceUnavailableError } from "./rpc";
+import { ethCall, RpcSource, SourceKind, SourceUnavailableError } from "./rpc";
 
 /** Same address on every chain Frankencoin runs on. */
 const MULTICALL3: Address = "0xcA11bde05977b3631167028862bE2a173976CA11";
@@ -114,7 +114,8 @@ export class Reader {
 
 	private async send(source: RpcSource, entries: Entry[]) {
 		this.requests++;
-		const data = await source.ethCall(
+		const data = await ethCall(
+			source,
 			MULTICALL3,
 			encodeFunctionData({
 				abi: multicall3Abi,

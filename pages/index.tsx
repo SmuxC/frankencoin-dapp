@@ -28,13 +28,11 @@ export default function MainPage() {
 		<>
 			<AppTitle title="Frankencoin Fallback">
 				<div className="text-text-secondary">
-					Find your Frankencoin assets when the main app is not available. This page does not use any Frankencoin server.
+					Withdraw your Frankencoin assets when the main app is not available. This page does not use any Frankencoin server.
 				</div>
 			</AppTitle>
 
-			<div className="text-sm text-text-warning">
-				Under construction: this version shows your assets, but cannot withdraw them yet.
-			</div>
+			<div className="text-sm text-text-warning">Test version, not released yet. Check every transaction in your wallet.</div>
 
 			{(isReadOnly || isInvalid) && (
 				<div
@@ -52,7 +50,13 @@ export default function MainPage() {
 
 			{account &&
 				WAGMI_CHAINS.map((c) => (
-					<ChainAssets key={`${c.id}-${account}`} chainId={c.id as ChainId} account={account} auto={c.id === WAGMI_CHAIN.id} />
+					<ChainAssets
+						key={`${c.id}-${account}`}
+						chainId={c.id as ChainId}
+						account={account}
+						auto={c.id === WAGMI_CHAIN.id}
+						canExit={!isReadOnly}
+					/>
 				))}
 
 			<AppCard className="flex flex-col items-center gap-8 px-4 py-12">

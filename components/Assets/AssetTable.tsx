@@ -8,7 +8,8 @@ import TableBody from "@components/Table/TableBody";
 import TableHeader from "@components/Table/TableHead";
 import TableRow from "@components/Table/TableRow";
 import { useContractUrl } from "@hooks";
-import { getChain } from "@utils";
+import { getChain, shortenAddress } from "@utils";
+import { isKnownToken } from "../../lib/onchain/knownTokens";
 
 export interface Column<T> {
 	header: string;
@@ -25,10 +26,12 @@ interface Props<T> {
 	rowKey: (row: T) => string;
 	/** header of the column the table is sorted by at first */
 	defaultTab?: string;
+	/** button at the end of each row */
+	action?: (row: T) => ReactElement;
 }
 
 /** A titled table in the design of the first fallback app. The first column should use TokenCell. */
-export default function AssetTable<T>({ title, columns, rows, rowKey, defaultTab }: Props<T>) {
+export default function AssetTable<T>({ title, columns, rows, rowKey, defaultTab, action }: Props<T>) {
 	const headers = columns.map((c) => c.header);
 	const subHeaders = columns.map((c) => c.subHeader);
 	const [tab, setTab] = useState(defaultTab ?? headers[0]);
@@ -61,6 +64,7 @@ export default function AssetTable<T>({ title, columns, rows, rowKey, defaultTab
 						tab={isSortable ? tab : ""}
 						reverse={reverse}
 						tabOnChange={isSortable ? handleTabOnChange : undefined}
+						actionCol={!!action}
 					/>
 				</div>
 				<TableBody>
@@ -71,6 +75,7 @@ export default function AssetTable<T>({ title, columns, rows, rowKey, defaultTab
 							subHeaders={subHeaders}
 							tab={isSortable ? tab : ""}
 							className={isSortable ? "" : "max-md:rounded-t-lg"}
+							actionCol={action?.(row)}
 						>
 							{columns.map((c) => (
 								<div key={c.header}>{c.cell(row)}</div>
@@ -96,6 +101,8 @@ export function Cell({ value, sub, isWarning }: { value: ReactNode; sub?: ReactN
 interface TokenCellProps {
 	chainId: ChainId;
 	symbol: string;
+	/** set for tokens that anyone could have chosen, to mark those that only claim to be a known one */
+	collateral?: Address;
 	/** contract to open in the explorer */
 	address: Address;
 	value: ReactNode;
@@ -103,15 +110,25 @@ interface TokenCellProps {
 }
 
 /** First column: token logo that links to the explorer, and two lines. */
-export function TokenCell({ chainId, symbol, address, value, sub }: TokenCellProps) {
+export function TokenCell({ chainId, symbol, collateral, address, value, sub }: TokenCellProps) {
 	const url = useContractUrl(address, getChain(chainId));
+	const isUnknown = !!collateral && !isKnownToken(collateral);
+	const logo = isUnknown ? "" : symbol;
+	const lines = isUnknown ? (
+		<>
+			{sub}
+			<span className="block text-text-warning">Unknown token {shortenAddress(collateral)}</span>
+		</>
+	) : (
+		sub
+	);
 	return (
 		<>
 			<div className="max-md:hidden">
-				<DisplayTokenValue symbol={symbol} url={url} amount={value} value={sub} />
+				<DisplayTokenValue symbol={logo} url={url} amount={value} value={lines} />
 			</div>
 			<AppBox className="mb-5 md:hidden">
-				<DisplayTokenValue symbol={symbol} url={url} amount={value} value={sub} />
+				<DisplayTokenValue symbol={logo} url={url} amount={value} value={lines} />
 			</AppBox>
 		</>
 	);

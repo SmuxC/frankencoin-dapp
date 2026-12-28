@@ -1,5 +1,7 @@
 import { ChainId } from "@frankencoin/zchf";
 import { ShareAsset } from "../../lib/onchain/assets";
+import { useExit } from "../Exits/ExitContext";
+import SharesExit from "../Exits/SharesExit";
 import AssetTable, { Cell, TokenCell } from "./AssetTable";
 import { amount, NOT_READABLE, toNumber, until, zchf } from "./format";
 
@@ -13,12 +15,15 @@ const averagePrice = ({ balance, proceeds }: ShareAsset) =>
 	balance === undefined || proceeds === undefined ? undefined : balance > 0n ? (proceeds * 10n ** 18n) / balance : 0n;
 
 export default function SharesTable({ chainId, shares, now }: { chainId: ChainId; shares: ShareAsset[]; now: number }) {
+	const exit = useExit();
+
 	return (
 		<AssetTable
 			title="Equity"
 			rows={shares}
 			rowKey={(s) => s.symbol}
 			defaultTab="Proceeds"
+			action={exit && ((s) => <SharesExit share={s} />)}
 			columns={[
 				{
 					header: "Balance",

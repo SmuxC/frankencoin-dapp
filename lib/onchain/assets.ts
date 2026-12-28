@@ -55,7 +55,7 @@ export interface SavingsAsset {
 	saved?: bigint;
 	/** collected on withdrawal, after the referrer's share */
 	interest?: bigint;
-	/** 0 if the savings can be withdrawn now, Infinity if they stay locked at the current interest rate of 0% */
+	/** Only the old module locks deposits. 0 if the savings can be withdrawn now, Infinity if they stay locked at the current interest rate of 0% */
 	lockedUntil?: number;
 }
 
@@ -456,9 +456,10 @@ export async function findAssets(chainId: ChainId, account: Address, sources: Rp
 			const ratePPM = need(rate, what);
 			const referralFeePPM = BigInt((data?.[3] as number | undefined) ?? 0);
 
-			// The balance is locked until the clock of the module, which runs at the interest rate, has caught up.
+			// Deposits in the old module are locked until the clock of the module, which runs at the interest rate, has caught up.
 			let lockedUntil: number | undefined;
-			if (data && currentTicks !== undefined) {
+			if (!isMainnet || module !== main.savingsV2) lockedUntil = 0;
+			else if (data && currentTicks !== undefined) {
 				const ahead = data[1] - currentTicks;
 				if (ahead <= 0n) lockedUntil = 0;
 				else if (ratePPM !== undefined) lockedUntil = ratePPM > 0 ? now + Number(ahead / BigInt(ratePPM)) + 1 : Infinity;

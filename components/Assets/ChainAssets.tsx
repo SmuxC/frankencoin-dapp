@@ -8,6 +8,7 @@ import RpcSettings from "@components/RpcSettings";
 import { useAssets } from "@hooks";
 import { getChain } from "@utils";
 import { Assets } from "../../lib/onchain/assets";
+import { ExitContext } from "../Exits/ExitContext";
 import { AmplifiedTable, ChallengesTable, PendingReturnsTable } from "./ClaimTables";
 import PositionsTable from "./PositionsTable";
 import SavingsTable from "./SavingsTable";
@@ -22,10 +23,12 @@ interface Props {
 	account: Address;
 	/** read without a click */
 	auto?: boolean;
+	/** false when looking at someone else's address */
+	canExit: boolean;
 }
 
 /** Everything one account owns on one chain. */
-export default function ChainAssets({ chainId, account, auto = false }: Props) {
+export default function ChainAssets({ chainId, account, auto = false, canExit }: Props) {
 	const [isRequested, setIsRequested] = useState(auto);
 	const [isSettingRpc, setIsSettingRpc] = useState(false);
 	const { data, error, isFetching, refetch } = useAssets(chainId, account, isRequested);
@@ -77,14 +80,14 @@ export default function ChainAssets({ chainId, account, auto = false }: Props) {
 			</AppCard>
 
 			{data && !isEmpty(data) && (
-				<>
+				<ExitContext.Provider value={canExit ? { chainId, account, zchf: data.zchf, now, refresh: refetch } : undefined}>
 					{data.positions.length > 0 && <PositionsTable chainId={chainId} positions={data.positions} now={now} />}
 					<SavingsTable chainId={chainId} assets={data} now={now} />
 					<SharesTable chainId={chainId} shares={data.shares} now={now} />
 					<AmplifiedTable chainId={chainId} amplified={data.amplified} now={now} />
 					<ChallengesTable chainId={chainId} challenges={data.challenges} now={now} />
 					<PendingReturnsTable chainId={chainId} returns={data.pendingReturns} />
-				</>
+				</ExitContext.Provider>
 			)}
 
 			{isSettingRpc && (

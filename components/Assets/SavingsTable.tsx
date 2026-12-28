@@ -1,6 +1,8 @@
 import { Address } from "viem";
 import { ChainId } from "@frankencoin/zchf";
-import { Assets, SavingsAsset } from "../../lib/onchain/assets";
+import { Assets, SavingsAsset, VaultAsset } from "../../lib/onchain/assets";
+import { useExit } from "../Exits/ExitContext";
+import { SavingsExit, VaultExit } from "../Exits/SavingsExits";
 import AssetTable, { Cell, TokenCell } from "./AssetTable";
 import { amount, NOT_READABLE, toNumber, until, zchf } from "./format";
 
@@ -11,11 +13,13 @@ interface Row {
 	balance?: bigint;
 	/** including interest */
 	worth?: bigint;
-	/** undefined for the vault, where it is part of the worth */
+	/** one of the two */
 	savings?: SavingsAsset;
+	vault?: VaultAsset;
 }
 
 export default function SavingsTable({ chainId, assets, now }: { chainId: ChainId; assets: Assets; now: number }) {
+	const exit = useExit();
 	const { savings, vault } = assets;
 	const rows: Row[] = savings.map((s) => ({
 		name: "Savings",
@@ -25,13 +29,15 @@ export default function SavingsTable({ chainId, assets, now }: { chainId: ChainI
 		worth: s.saved === undefined || s.interest === undefined ? undefined : s.saved + s.interest,
 		savings: s,
 	}));
-	if (vault) rows.push({ name: "Savings Vault", address: vault.vault, symbol: "svZCHF", balance: vault.shares, worth: vault.value });
+	if (vault)
+		rows.push({ vault, name: "Savings Vault", address: vault.vault, symbol: "svZCHF", balance: vault.shares, worth: vault.value });
 
 	return (
 		<AssetTable
 			title="Savings"
 			rows={rows}
 			rowKey={(r) => r.address}
+			action={exit && ((r) => (r.savings ? <SavingsExit savings={r.savings} /> : <VaultExit vault={r.vault!} />))}
 			columns={[
 				{
 					header: "Balance",
@@ -65,7 +71,7 @@ export default function SavingsTable({ chainId, assets, now }: { chainId: ChainI
 }
 
 function SavingsState({ row, now }: { row: Row; now: number }) {
-	if (!row.savings) return <Cell value="Not checked" sub="may be locked" />;
+	if (!row.savings) return <Cell value="Available" />; // the module behind the vault does not lock deposits
 	const { lockedUntil } = row.savings;
 	if (lockedUntil === undefined) return <Cell value={NOT_READABLE} />;
 	return lockedUntil > now ? <Cell value="Locked" sub={until(lockedUntil, now)} isWarning /> : <Cell value="Available" />;
