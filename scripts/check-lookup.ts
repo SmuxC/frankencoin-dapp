@@ -21,7 +21,7 @@ const check = (ok: boolean, what: string) => {
 let outdated = 0;
 
 /** The API can lag behind. If it differs, a plain read through another RPC decides. */
-async function compare(ours: bigint, theirs: unknown, onChain: () => Promise<bigint | number>, what: string) {
+async function compare(ours: bigint | undefined, theirs: unknown, onChain: () => Promise<bigint | number>, what: string) {
 	if (BigInt(theirs as string) === ours) return;
 	const actual = BigInt(await onChain());
 	if (actual === ours) outdated++;
@@ -59,7 +59,7 @@ async function positions() {
 
 		const reader = new Reader(1, getSources(1));
 		const reserves = assets.positions.map((p) =>
-			reader.add(ADDRESS[1].frankencoin, FrankencoinABI, "calculateAssignedReserve", [p.minted, p.reservePPM])
+			reader.add(ADDRESS[1].frankencoin, FrankencoinABI, "calculateAssignedReserve", [p.minted ?? 0n, p.reservePPM ?? 0])
 		);
 		await reader.run();
 
@@ -72,16 +72,16 @@ async function positions() {
 			const read = (functionName: "minted" | "price") => () =>
 				direct(1).readContract({ address: p.address, abi: PositionV2ABI, functionName });
 			const balance = () =>
-				direct(1).readContract({ address: p.collateral.address, abi: erc20Abi, functionName: "balanceOf", args: [p.address] });
+				direct(1).readContract({ address: p.collateral!.address, abi: erc20Abi, functionName: "balanceOf", args: [p.address] });
 			await compare(p.minted, e.minted, read("minted"), `${id} minted`);
 			await compare(p.price, e.price, read("price"), `${id} price`);
 			await compare(p.collateralBalance, e.collateralBalance, balance, `${id} collateral`);
 			check(e.expiration === p.expiration, `${id}: expiration ${p.expiration}, API ${e.expiration}`);
 			// "???" stands for a token whose symbol cannot be read, we show its address instead
 			const symbolOk =
-				e.collateralSymbol === "???" ? p.collateral.symbol.startsWith("0x") : e.collateralSymbol === p.collateral.symbol;
-			check(symbolOk && e.collateralDecimals === p.collateral.decimals, `${id}: token`);
-			check(reserves[i].status === "ok" && p.minted - reserves[i].value! === p.repayAmount, `${id}: amount to repay`);
+				e.collateralSymbol === "???" ? p.collateral?.symbol.startsWith("0x") : e.collateralSymbol === p.collateral?.symbol;
+			check(!!symbolOk && e.collateralDecimals === p.collateral?.decimals, `${id}: token`);
+			check(reserves[i].status === "ok" && p.minted! - reserves[i].value! === p.repayAmount, `${id}: amount to repay`);
 		}
 	});
 	console.log(
@@ -193,7 +193,7 @@ async function oldRelease() {
 	const newest = list.filter((p) => p.version === 2 && BigInt(p.collateralBalance) > 0n).sort((a, b) => b.created - a.created)[0];
 	const read = () => findAssets(1, newest.owner, getSources(1));
 	const summary = (a: Assets) =>
-		[a.positions.map((p) => [p.address, p.collateral.symbol, p.collateralBalance]), a.amplified.length].flat(3).join();
+		[a.positions.map((p) => [p.address, p.collateral?.symbol, p.collateralBalance]), a.amplified.length].flat(3).join();
 	const current = await read();
 
 	POSITION_FACTORIES.forEach((f) => ((f.known = 5), (f.knownChallenges = 0)));

@@ -1,19 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { useConnection } from "wagmi";
+import { Address } from "viem";
 import { ChainId } from "@frankencoin/zchf";
 import { findAssets } from "../lib/onchain/assets";
 import { Eip1193Provider, getSources, walletSource } from "../lib/onchain/rpc";
 
 /**
- * Everything the connected account can take out on one chain. Read once, then only again on `refetch`: there is no
+ * Everything the account can take out on one chain. Works without a wallet, but uses its RPC if one is connected. Read once, then only again on `refetch`: there is no
  * polling. Always handle `error` and `data.problems`, they mean that assets may be missing from the result.
  */
-export function useAssets(chainId: ChainId, enabled = true) {
-	const { address, connector } = useConnection();
+export function useAssets(chainId: ChainId, account: Address, enabled = true) {
+	const { connector, isReconnecting } = useConnection();
 
 	return useQuery({
-		queryKey: ["assets", chainId, address, connector?.uid],
-		enabled: enabled && !!address && !!connector,
+		queryKey: ["assets", chainId, account, connector?.uid],
+		enabled: enabled && !isReconnecting, // wait for the wallet of the last visit instead of using a public RPC
 		staleTime: Infinity,
 		gcTime: Infinity,
 		retry: false,
@@ -22,9 +23,10 @@ export function useAssets(chainId: ChainId, enabled = true) {
 		networkMode: "always", // a local node works without internet
 		queryFn: async () => {
 			// WalletConnect does not pass reads on to the wallet, but to a server of its own.
-			const provider = connector!.type === "walletConnect" ? undefined : await connector!.getProvider().catch(() => undefined);
+			const provider =
+				!connector || connector.type === "walletConnect" ? undefined : await connector.getProvider().catch(() => undefined);
 			const wallet = provider ? walletSource(provider as Eip1193Provider, chainId, connector!.name) : undefined;
-			return findAssets(chainId, address!, getSources(chainId, wallet));
+			return findAssets(chainId, account, getSources(chainId, wallet));
 		},
 	});
 }
