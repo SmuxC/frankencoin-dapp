@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-	content: ["./pages/**/*.{js,ts,jsx,tsx}", "./components/**/*.{js,ts,jsx,tsx}", "./node_modules/flowbite-react/lib/**/*.js"],
+	content: ["./pages/**/*.{js,ts,jsx,tsx}", "./components/**/*.{js,ts,jsx,tsx}"],
 	safelist: [
 		{
 			pattern: /grid-cols-/,
@@ -89,5 +89,5 @@ module.exports = {
 		},
 	},
 	darkMode: "class",
-	plugins: [require("flowbite/plugin")({ charts: true })],
+	plugins: [require("flowbite/plugin")],
 };

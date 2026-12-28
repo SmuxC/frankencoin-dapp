@@ -1,5 +1,4 @@
 import { Dispatch, SetStateAction } from "react";
-import { track } from "@hooks";
 
 export interface TabInputInterface {
 	tabs?: string[];
@@ -31,7 +30,6 @@ export function TabInput({ tabs = [], tab = "", setTab = () => {} }: TabInputInt
 						}`}
 						onClick={() => {
 							if (selected) return;
-							track("tab_" + ts.toLowerCase().replace(/\s+/g, "_"));
 							setTab(ts);
 						}}
 					>

@@ -1,7 +1,6 @@
 import { faArrowUpRightFromSquare, faCircleArrowRight, faCopy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Link from "next/link";
-import { track } from "../hooks/useAnalytics";
 
 interface Props {
 	label: string;
@@ -14,8 +13,6 @@ interface Props {
 }
 
 export default function AppLink({ label, href = "/", external = false, icon = false, copy = false, copyValue, className }: Props) {
-	const umamiEvent = (external ? "external_link_" : "link_") + label.toLowerCase().replace(/\s+/g, "_");
-
 	const linkEl = (
 		<Link
 			className={`${
@@ -24,7 +21,6 @@ export default function AppLink({ label, href = "/", external = false, icon = fa
 			href={href}
 			target={external ? "_blank" : undefined}
 			rel={external ? "noreferrer" : undefined}
-			onClick={() => track(umamiEvent)}
 		>
 			<span>
 				{label}

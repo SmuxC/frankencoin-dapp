@@ -1,6 +1,5 @@
 import Link from "next/link";
 import LoadingSpin from "./LoadingSpin";
-import { track } from "../hooks/useAnalytics";
 
 interface Props {
 	to?: string;
@@ -15,7 +14,6 @@ interface Props {
 	error?: string;
 	warning?: string;
 	note?: string;
-	umamiEvent?: string;
 }
 
 export default function AppButtonSecondary({
@@ -31,7 +29,6 @@ export default function AppButtonSecondary({
 	error,
 	warning,
 	note,
-	umamiEvent,
 }: Props) {
 	const sizeClass = size === "small" ? "px-2 py-1 md:px-3 md:py-1 text-sm" : size === "medium" ? "py-2" : "py-3";
 
@@ -44,18 +41,11 @@ export default function AppButtonSecondary({
 	} ${width ?? "w-full"}`.trim();
 
 	const button = to ? (
-		<Link
-			href={to}
-			className={btnClass}
-			onClick={(e) => {
-				onClick(e);
-				if (umamiEvent) track(umamiEvent);
-			}}
-		>
+		<Link href={to} className={btnClass} onClick={onClick}>
 			{children}
 		</Link>
 	) : (
-		<button className={btnClass} onClick={(e) => !disabled && !isLoading && onClick(e)} data-umami-event={umamiEvent}>
+		<button className={btnClass} onClick={(e) => !disabled && !isLoading && onClick(e)}>
 			{isLoading && <LoadingSpin />}
 			{children}
 		</button>

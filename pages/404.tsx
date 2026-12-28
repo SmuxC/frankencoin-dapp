@@ -16,12 +16,7 @@ export default function Custom404() {
 					</picture>
 				</h1>
 				<h1 className="text-4xl font-bold mt-10">You seem to be in the wrong place</h1>
-				<AppLink
-					className="mt-[4rem] -mb-[4rem]"
-					label="Ping us on Github if you think this is a bug"
-					href={SOCIAL.Github_dapp_new_issue}
-					external={true}
-				/>
+				<AppLink className="mt-[4rem] -mb-[4rem]" label="Source code on GitHub" href={SOCIAL.Github_dapp} external={true} />
 			</div>
 		</>
 	);

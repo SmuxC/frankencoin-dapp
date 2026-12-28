@@ -1,57 +1,28 @@
-# Frankencoin DApp
+# Frankencoin fallback frontend
 
-Frontend for the [Frankencoin](https://frankencoin.com) protocol — a decentralized, oracle-free, collateral-backed stablecoin (ZCHF) on Ethereum.
+An exit-only version of the [Frankencoin](https://frankencoin.com) app, for taking out assets when the main app is not available. It is a fork of [frankencoin-dapp](https://github.com/Frankencoin-ZCHF/frankencoin-dapp).
 
-Built with Next.js 14, TailwindCSS, wagmi v2, and viem.
+- Static files only, made for IPFS
+- No Frankencoin API, indexer or analytics
+- No minting, investing or trading
 
-## Requirements
-
--   Node 20
--   Yarn 1.22+
-
-## Setup
-
-```bash
-git clone https://github.com/Frankencoin-ZCHF/frankencoin-dapp.git
-cd frankencoin-dapp
-yarn install --frozen-lockfile
-cp .env.example .env.local
-```
-
-Edit `.env.local`:
-
-```env
-NEXT_PUBLIC_LANDINGPAGE_URL=https://frankencoin.com
-NEXT_PUBLIC_APP_URL=https://app.frankencoin.com
-NEXT_PUBLIC_API_URL=https://api.frankencoin.com
-NEXT_PUBLIC_PONDER_URL=https://ponder.frankencoin.com
-NEXT_PUBLIC_CHAIN_NAME=mainnet
-NEXT_PUBLIC_WAGMI_ID=your_walletconnect_project_id
-NEXT_PUBLIC_RPC_URL_MAINNET=your_rpc_url
-NEXT_PUBLIC_RPC_URL_POLYGON=your_polygon_rpc_url
-```
+**Status: under construction.** The current code builds and connects a wallet, but does not list or withdraw assets yet. See [the plan](docs/FALLBACK_PLAN.md).
 
 ## Development
 
+Needs Node 20 or newer and Yarn 1.22.
+
 ```bash
+yarn install --frozen-lockfile
 yarn dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-## Production
+## Build
 
 ```bash
 yarn build
-yarn start
 ```
 
-## Adding a New Collateral Token
+The site is written to `out/`. It uses absolute paths, so open it at the root of a domain, for example `eth.limo` or a subdomain gateway. It does not work under a path such as `/ipfs/<hash>/`.
 
-1. Add the token logo (`svg` or `png`) to `public/coin/` — filename must be lowercase and match the token symbol exactly, e.g. `public/coin/wbtc.svg`.
-2. Add end-of-year prices to the API repo's `yearly.service.ts` if applicable.
-
-## Deployment
-
--   `main` → [app.frankencoin.com](https://app.frankencoin.com)
--   `...` → app.test.frankencoin.com
+All settings in `.env.example` are optional.

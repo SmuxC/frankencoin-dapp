@@ -18,7 +18,9 @@ const modal = createAppKit({
 	defaultNetwork: WAGMI_CHAIN as AppKitNetwork,
 	metadata: WAGMI_METADATA,
 	features: {
-		analytics: true,
+		analytics: false,
+		email: false,
+		socials: false,
 		swaps: false, // hides the "Swap" entry
 		onramp: false, // optional: hides "Fund wallet"
 		send: false, // optional: hides "Send"

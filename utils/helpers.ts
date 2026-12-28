@@ -1,12 +1,8 @@
 import { Hash } from "viem";
 import { ADDRESS, ChainId, SupportedChain, SupportedChains } from "@frankencoin/zchf";
-import { CONFIG, WAGMI_CHAIN, WAGMI_CHAINS } from "../app.config";
+import { WAGMI_CHAIN, WAGMI_CHAINS } from "../app.config";
 import path from "path";
 import { toast } from "react-toastify";
-
-export const AppUrl = (url: string) => {
-	return path.join(CONFIG.app, url);
-};
 
 export const ContractUrl = (address: string, chain: SupportedChain = SupportedChains["mainnet"]) => {
 	const explorerLink = chain?.blockExplorers?.default?.url || "https://etherscan.io/";
@@ -38,5 +34,5 @@ export const getChainByChainSelector = (selector: string | bigint) => {
 };
 
 export function showErrorToast({ module, message, error }: { module?: string; message: string; error: unknown }) {
-	toast.error(`${module ?? "API Error:"} ${message}\n${error}`, { position: "bottom-right" });
+	toast.error(`${module ?? "Error:"} ${message}\n${error}`, { position: "bottom-right" });
 }

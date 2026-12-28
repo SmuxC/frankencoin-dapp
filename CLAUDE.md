@@ -1,69 +1,34 @@
-# Frankencoin DApp
+# Frankencoin fallback frontend
 
-Frontend for the Frankencoin protocol — a decentralized, collateral-backed stablecoin (ZCHF) on Ethereum.
+Exit-only fork of the Frankencoin dapp. Users connect a wallet, see what they own and take it out, also when the Frankencoin servers are down. Read `docs/FALLBACK_PLAN.md` before making changes.
 
-## Tech Stack
+## Rules
 
--   **Framework**: Next.js 14 with TypeScript (Pages Router — not App Router)
--   **Styling**: TailwindCSS + Flowbite components
--   **State Management**: Redux Toolkit
--   **Web3**: wagmi v2 + viem for wallet connections and contract interactions
--   **Data**: Apollo Client for GraphQL, Axios for REST APIs
+-   No feature that acquires assets: no mint, invest, bid, force-sale, swap or deposit
+-   No backend: no Frankencoin API, indexer, analytics or price feed
+-   No secrets or RPC keys in the code, everything is published
+-   Few RPC calls: batch reads, no polling on every block
+-   Never show zero or nothing when a read failed, show the failure
+-   Keep the table design in `docs/legacy-table-design/`
 
-## Project Structure
+## Stack
 
--   `pages/` - Route pages: index, equity, savings, swap, transfer, report, components, monitoring
--   `components/` - React components organized by feature; shared/general components live at the root level
--   `hooks/` - Custom React hooks for data fetching and Web3 interactions
--   `redux/` - Redux store configuration and slices
--   `utils/` - Utility functions: `format.ts`, `math.ts`, `helpers.ts`, `constant.ts`, `collateralCategories.ts`
--   `public/coin/` - Token logo assets
--   `app.config.ts` - Environment configuration
+-   Next.js 14, Pages Router, static export to `out/`. No API routes, middleware, redirects or dynamic routes
+-   TypeScript, TailwindCSS
+-   wagmi v3, viem, Reown AppKit for the wallet connection
+-   `@frankencoin/zchf` for ABIs and addresses, pinned to an exact version
 
-## Key Packages
-
--   `@frankencoin/zchf` - Smart contract ABIs and addresses
--   `@frankencoin/api` - API client for the Frankencoin backend
--   `@reown/appkit` - Wallet connection modal (formerly WalletConnect)
-
-## Shared Components
-
-General-purpose components at `components/` root level — always prefer these over building new ones:
-
--   **Layout**: `AppCard`, `AppBox`, `AppForm`, `AppTitle`, `AppHeroSteps`
--   **Buttons**: `AppButton`, `AppButtonSecondary`, `AppToggle`, `AppLink`, `NavButton`
--   **Display**: `DisplayAmount`, `DisplayLabel`, `DisplayOutputAlignedRight`
--   **Identity**: `TokenLogo`, `ChainLogo`, `AddressLabel`, `AppIcon`
--   **Feedback**: `LoadingScreen`, `LoadingSpin`, `TxToast`
-
-Always reuse these components throughout the app. Extend an existing component if it almost fits; only create a new component if nothing suitable exists — and make it generic and reusable.
-
-## Development Commands
+## Commands
 
 ```bash
-yarn dev          # Start development server
-yarn build        # Production build
-yarn lint         # Run ESLint
-yarn lint:fix     # Format with Prettier
+yarn dev
+yarn build
+yarn typecheck
+yarn lint:fix
 ```
 
-## Environment Setup
+## Code
 
-Copy `.env.example` to `.env.local` and configure:
-
--   `NEXT_PUBLIC_CHAIN_NAME` - `testnet`
--   `NEXT_PUBLIC_WAGMI_ID` - WalletConnect project ID
--   `NEXT_PUBLIC_RPC_URL_MAINNET` - Ethereum RPC URL
-
-## Code Conventions
-
--   Use TypeScript strict mode
--   Format with Prettier (configured in `.prettierrc.json`)
--   Components use functional style with hooks
--   Web3 interactions go through custom hooks in `hooks/`
--   Reuse shared components; extend before creating; create generic before specific
-
-## Deployment
-
--   `main` branch → app.frankencoin.com
--   `...` branch → app.test.frankencoin.com
+-   Reuse the shared components in `components/` before adding new ones
+-   Format with Prettier
+-   The original exit logic is in git history: `git show a698e88:<path>`

@@ -1,7 +1,6 @@
 export const SOCIAL = {
 	Github_contract: "https://github.com/Frankencoin-ZCHF/Frankencoin/",
-	Github_dapp: "https://github.com/Frankencoin-ZCHF/frankencoin-dapp",
-	Github_dapp_new_issue: "https://github.com/Frankencoin-ZCHF/frankencoin-dapp/issues/new/choose",
+	Github_dapp: "https://github.com/SmuxC/frankencoin-dapp",
 	GitLab: "https://gitlab.com/frankencoin-zchf/frankencoin",
 	Telegram: "https://t.me/frankencoinzchf",
 	TelegramApiBot: "https://t.me/FrankencoinApiBot",
