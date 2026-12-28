@@ -9,7 +9,7 @@ interface Props {
 
 export default function ChainLogo({ chain, size = 8 }: Props) {
 	const [imgExist, setImgExist] = useState(true);
-	const [src, setSrc] = useState(`/coin/${chain?.toLowerCase()}.svg`);
+	const [src, setSrc] = useState(`/chain/${chain?.toLowerCase()}.svg`);
 	const onImageError = (e: any) => {
 		const src = e.target.src;
 		if (src.includes(".svg")) {

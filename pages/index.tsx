@@ -1,40 +1,34 @@
 import { useConnection } from "wagmi";
+import { ChainId } from "@frankencoin/zchf";
 import AppCard from "@components/AppCard";
 import AppTitle from "@components/AppTitle";
-import AddressLabel from "@components/AddressLabel";
+import ChainAssets from "@components/ChainAssets";
 import WalletConnect from "@components/WalletConnect";
+import { WAGMI_CHAIN, WAGMI_CHAINS } from "../app.config";
 
 export default function MainPage() {
-	const { address, chain } = useConnection();
+	const { address } = useConnection();
 
 	return (
 		<>
 			<AppTitle title="Frankencoin Fallback">
 				<div className="text-text-secondary">
-					Take out your Frankencoin assets when the main app is not available. This page does not use any Frankencoin server.
+					Find your Frankencoin assets when the main app is not available. This page does not use any Frankencoin server.
 				</div>
 			</AppTitle>
 
-			<AppCard>
-				{address ? (
-					<div className="flex flex-col gap-2">
-						<div className="flex justify-between">
-							<span className="text-text-secondary">Connected wallet</span>
-							<AddressLabel address={address} showCopy showLink />
-						</div>
-						<div className="flex justify-between">
-							<span className="text-text-secondary">Network</span>
-							<span>{chain?.name ?? "Not supported"}</span>
-						</div>
-					</div>
-				) : (
-					<div className="flex flex-col items-center gap-4 py-8">
-						<div className="text-text-secondary">Connect your wallet to get started.</div>
-						<WalletConnect />
-					</div>
-				)}
-				<div className="text-sm text-text-warning">Under construction: this version does not list or withdraw assets yet.</div>
-			</AppCard>
+			<div className="text-sm text-text-warning">
+				Under construction: this version shows your assets, but cannot withdraw them yet.
+			</div>
+
+			{address ? (
+				WAGMI_CHAINS.map((c) => <ChainAssets key={`${c.id}-${address}`} chainId={c.id as ChainId} auto={c.id === WAGMI_CHAIN.id} />)
+			) : (
+				<AppCard className="p-4 flex flex-col items-center gap-4 py-12">
+					<div className="text-text-secondary">Connect your wallet to get started.</div>
+					<WalletConnect />
+				</AppCard>
+			)}
 		</>
 	);
 }

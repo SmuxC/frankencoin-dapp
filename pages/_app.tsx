@@ -5,11 +5,11 @@ import { ToastContainer } from "react-toastify";
 
 import Layout from "@components/Layout";
 import NextSeoProvider from "@components/NextSeoProvider";
-import Web3ModalProvider from "@components/Web3Modal";
+import Web3Provider from "@components/Web3Provider";
 
 export default function App({ Component, pageProps }: AppProps) {
 	return (
-		<Web3ModalProvider>
+		<Web3Provider>
 			<ToastContainer
 				className="border-card-content-primary border-2 bg-card-body-primary rounded-lg"
 				toastClassName={() => "bg-card-body-primary text-text-primary rounded-lg"}
@@ -22,6 +22,6 @@ export default function App({ Component, pageProps }: AppProps) {
 			<Layout>
 				<Component {...pageProps} />
 			</Layout>
-		</Web3ModalProvider>
+		</Web3Provider>
 	);
 }

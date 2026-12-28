@@ -18,6 +18,7 @@ const nextConfig = {
 			"@metamask/connect-evm": false,
 			porto: false,
 			"@base-org/account": false,
+			"@coinbase/wallet-sdk": false,
 			accounts: false,
 		};
 		return config;
