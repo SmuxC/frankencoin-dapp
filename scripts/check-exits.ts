@@ -2,31 +2,13 @@
  * Runs every withdrawal on local copies of the chains and compares the balances. Nothing is sent to a real chain.
  * Needs internet and anvil (https://getfoundry.sh). Run with `yarn check:exits`.
  */
-import { AsyncLocalStorage } from "async_hooks";
-import { ChildProcess, spawn } from "child_process";
-import { existsSync } from "fs";
-import { homedir } from "os";
-import { join } from "path";
-import {
-	Address,
-	decodeFunctionData,
-	decodeFunctionResult,
-	encodeFunctionData,
-	encodeFunctionResult,
-	erc20Abi,
-	Hash,
-	multicall3Abi,
-	numberToHex,
-	parseAbi,
-	toFunctionSelector,
-} from "viem";
+import { Address, encodeFunctionData, erc20Abi, parseAbi } from "viem";
 import { ADDRESS, ChainId, FPSWrapperABI, MintingHubV2ABI, SavingsABI } from "@frankencoin/zchf";
 import { AMPLIFIERS, nthContract, range } from "../lib/onchain/addresses";
 import { Assets, ChallengeAsset, findAssets, PositionAsset } from "../lib/onchain/assets";
 import { Reader } from "../lib/onchain/batch";
 import {
 	affordableCollateral,
-	Call,
 	cancelChallenge,
 	claimReturn,
 	exitAmplified,
@@ -40,135 +22,14 @@ import {
 	unwrapShares,
 } from "../lib/onchain/exits";
 import { isKnownToken } from "../lib/onchain/knownTokens";
-import { ethCall, getSources, httpSource, publicRpcUrls, RpcSource } from "../lib/onchain/rpc";
-import { gasLimit, isTokenRefusing, simulate, waitForResult } from "../lib/onchain/send";
+import { getSources, publicRpcUrls } from "../lib/onchain/rpc";
+import { isTokenRefusing, simulate } from "../lib/onchain/send";
+import { check, Fork, near, onFork, reason, results } from "./fork";
 
 const API = "https://api.frankencoin.com";
 const DAY = 86400;
 const main = ADDRESS[1];
-/** counts the failures of each scenario, several run at the same time */
-const scope = new AsyncLocalStorage<{ failures: number }>();
-let failures = 0;
-let passed = 0;
-
-const check = (ok: boolean, what: string) => {
-	ok ? passed++ : failures++;
-	if (ok) return;
-	const current = scope.getStore();
-	if (current) current.failures++;
-	console.log(`  FAIL ${what}`);
-};
-const near = (a: bigint, b: bigint, ppm = 0n) => (a > b ? a - b : b - a) <= 2n + (b * ppm) / 1_000_000n;
 const api = async (path: string) => (await fetch(API + path, { signal: AbortSignal.timeout(20_000) })).json();
-const reason = (p: Promise<unknown>) =>
-	p.then(
-		() => "",
-		(e) => String(e.message)
-	);
-
-/** A local copy of a chain, on which any account can sign. */
-class Fork {
-	private constructor(readonly chainId: ChainId, readonly source: RpcSource, private process: ChildProcess) {}
-
-	static async start(chainId: ChainId, port: number, url = publicRpcUrls(chainId)[0]): Promise<Fork> {
-		const local = join(homedir(), ".foundry", "bin", process.platform === "win32" ? "anvil.exe" : "anvil");
-		const args = ["--fork-url", url, "--port", String(port), "--silent", "--disable-block-gas-limit"];
-		const child = spawn(existsSync(local) ? local : "anvil", args, { stdio: "ignore" });
-		child.on("error", () => (console.log("anvil could not be started, see https://getfoundry.sh"), process.exit(1)));
-		process.on("exit", () => child.kill());
-		const source = httpSource(`http://127.0.0.1:${port}`, "custom");
-		for (let i = 0; i < 60; i++) {
-			if (await source.request("eth_chainId", []).catch(() => undefined)) return new Fork(chainId, source, child);
-			await new Promise((r) => setTimeout(r, 500));
-		}
-		throw new Error(`fork of chain ${chainId} did not start`);
-	}
-
-	stop = () => this.process.kill();
-	rpc = (method: string, ...params: unknown[]) => this.source.request(method, params);
-
-	/**
-	 * The lookup of the app. A fork fetches every value one by one, which takes too long for the ones of all positions,
-	 * so those that the tests do not change come from the real chain.
-	 */
-	async lookup(account: Address): Promise<Assets> {
-		const real = getSources(this.chainId)[0];
-		const same = ["owner", "collateral", "symbol", "decimals"].map((name) => toFunctionSelector(`function ${name}()`));
-		const aggregate = async (source: RpcSource, to: Address, calls: readonly any[]) => {
-			const data = encodeFunctionData({ abi: multicall3Abi, functionName: "aggregate3", args: [calls] });
-			return decodeFunctionResult({ abi: multicall3Abi, functionName: "aggregate3", data: await ethCall(source, to, data) });
-		};
-		const request = async (_: string, [{ to, data }]: any) => {
-			const calls = decodeFunctionData({ abi: multicall3Abi, data }).args![0] as readonly any[];
-			const isSame = (c: any) => same.includes(c.callData.slice(0, 10));
-			const [a, b] = await Promise.all([
-				aggregate(real, to, calls.filter(isSame)),
-				aggregate(
-					this.source,
-					to,
-					calls.filter((c) => !isSame(c))
-				),
-			]);
-			const [x, y] = [[...a], [...b]];
-			const result = calls.map((c) => (isSame(c) ? x : y).shift()!);
-			return encodeFunctionResult({ abi: multicall3Abi, functionName: "aggregate3", result });
-		};
-		return findAssets(this.chainId, account, [{ ...this.source, request }]);
-	}
-
-	/** Undoes everything that happens in `fn`. */
-	async isolated(name: string, fn: () => Promise<void>) {
-		const snapshot = await this.rpc("evm_snapshot");
-		const own = { failures: 0 };
-		await scope.run(own, () => fn().catch((e) => check(false, `${name}: ${e.message}`)));
-		await this.rpc("evm_revert", snapshot);
-		console.log(`${own.failures === 0 ? "ok  " : "FAIL"} ${name}`);
-	}
-
-	/** Same steps as in the app: simulate, send, wait. */
-	async send(account: Address, call: Call) {
-		await simulate(call, account, this.chainId, [this.source]);
-		await this.rpc("anvil_impersonateAccount", account);
-		await this.rpc("anvil_setBalance", account, numberToHex(10n ** 19n));
-		const gas = await gasLimit(call, account, this.chainId, [this.source]);
-		const hash = (await this.rpc("eth_sendTransaction", { from: account, ...call, gas: numberToHex(gas!) })) as Hash;
-		const result = await waitForResult(hash, this.chainId, [this.source]);
-		if (result === "success") return check(true, "sent");
-		const [tx, receipt] = (await Promise.all([
-			this.rpc("eth_getTransactionByHash", hash),
-			this.rpc("eth_getTransactionReceipt", hash),
-		])) as any[];
-		check(false, `transaction of ${account}: ${result}, used ${Number(receipt?.gasUsed)} of ${Number(tx?.gas)} gas`);
-	}
-
-	async balance(token: Address, account: Address): Promise<bigint> {
-		const reader = new Reader(this.chainId, [this.source]);
-		const read = reader.add(token, erc20Abi, "balanceOf", [account]);
-		await reader.run();
-		return read.value!;
-	}
-
-	/** Runs the call and returns how much of each token the account gained. */
-	async gains(account: Address, tokens: Address[], call: Call): Promise<bigint[]> {
-		const before = await Promise.all(tokens.map((t) => this.balance(t, account)));
-		await this.send(account, call);
-		const after = await Promise.all(tokens.map((t) => this.balance(t, account)));
-		return after.map((a, i) => a - before[i]);
-	}
-
-	/** Takes ZCHF from the savings module, which holds enough. */
-	give = (to: Address, amount: bigint) => this.transfer(main.savingsReferral, main.frankencoin, to, amount);
-
-	transfer(from: Address, token: Address, to: Address, amount: bigint) {
-		return this.send(from, { to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [to, amount] }) });
-	}
-
-	async wait(seconds: number) {
-		await this.rpc("evm_increaseTime", seconds);
-		await this.rpc("evm_mine");
-	}
-}
-
 const isExitable = (p: PositionAsset, now: number) =>
 	p.collateralBalance! > 0n && p.challengedAmount === 0n && (p.cooldown! < now || (p.closed && p.version === 1));
 
@@ -460,10 +321,9 @@ async function amplifiedExits(fork: Fork) {
 (async () => {
 	const started = Date.now();
 	const ports = [18545, 18546, 18547, 18548, 18549];
-	const [{ list }, ranked, optimism, ...forks] = await Promise.all([
+	const [{ list }, ranked, ...forks] = await Promise.all([
 		api("/positions/list"),
 		api("/savings/core/ranked"),
-		Fork.start(10, 18550),
 		// spread over two providers, a single one slows down
 		...ports.map((port, i) => Fork.start(1, port, [publicRpcUrls(1)[0], publicRpcUrls(1).at(-1)!][i % 2])),
 	]);
@@ -486,9 +346,11 @@ async function amplifiedExits(fork: Fork) {
 		run("savings", () => savingsExits(forks[2], ranked)),
 		run("equity", () => equityExits(forks[3], accounts)),
 		run("amplified", () => amplifiedExits(forks[4])),
-		run("amplified on Optimism", () => amplifiedExits(optimism)),
+		run("amplified on Optimism", () => onFork("amplified on Optimism", 10, 18550, amplifiedExits)),
 	]);
-	[optimism, ...forks].forEach((f) => f.stop());
+	forks.forEach((f) => f.stop());
+	if (results.passed === 0) check(false, "nothing was checked");
+	const { passed, failures } = results;
 	console.log(`${failures === 0 ? "ALL OK" : `${failures} FAILED`}, ${passed} passed, ${Math.round((Date.now() - started) / 1000)}s`);
 	process.exit(failures === 0 ? 0 : 1);
 })();

@@ -73,7 +73,7 @@ export default function ExitDialog({ title, label, success, onClose, prepare, bl
 			setHash(sent);
 
 			setStep("waiting");
-			const result = await waitForResult(sent, chainId, current);
+			const result = await waitForResult(sent, account, chainId, current);
 			if (!result) {
 				// Sending it again could withdraw twice, so the button stays disabled.
 				return setError("There is no confirmation yet. Follow the transaction in your wallet, then refresh the list.");

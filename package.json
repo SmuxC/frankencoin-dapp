@@ -13,7 +13,8 @@
 		"prettier-watch": "onchange \"**/*\" -- prettier --write --ignore-unknown {{changed}}",
 		"typecheck": "tsc --noEmit",
 		"check:lookup": "tsc scripts/check-lookup.ts --outDir node_modules/.cache/check-lookup --module commonjs --moduleResolution node --target es2022 --strict --skipLibCheck --esModuleInterop && node node_modules/.cache/check-lookup/scripts/check-lookup.js",
-		"check:exits": "tsc scripts/check-exits.ts --outDir node_modules/.cache/check-exits --module commonjs --moduleResolution node --target es2022 --strict --skipLibCheck --esModuleInterop && node node_modules/.cache/check-exits/scripts/check-exits.js"
+		"check:exits": "tsc scripts/check-exits.ts --outDir node_modules/.cache/check-exits --module commonjs --moduleResolution node --target es2022 --strict --skipLibCheck --esModuleInterop && node node_modules/.cache/check-exits/scripts/check-exits.js",
+		"check:chains": "tsc scripts/check-chains.ts --outDir node_modules/.cache/check-chains --module commonjs --moduleResolution node --target es2022 --strict --skipLibCheck --esModuleInterop && node node_modules/.cache/check-chains/scripts/check-chains.js"
 	},
 	"dependencies": {
 		"@ethersproject/units": "^5.7.0",
