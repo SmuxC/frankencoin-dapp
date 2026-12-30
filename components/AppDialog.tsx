@@ -8,6 +8,7 @@ interface Props {
 	isOpen: boolean;
 	onClose: () => void;
 	preventClose?: boolean; // keep the dialog open, e.g. while a transaction is confirming
+	isNarrow?: boolean; // for a short list
 	children?: React.ReactNode;
 }
 
@@ -15,7 +16,7 @@ interface Props {
  * A modal dialog for entering a state change, styled like an AppCard. Closes via the
  * X button, a click on the backdrop, or the Escape key unless preventClose is set.
  */
-export default function AppDialog({ title, isOpen, onClose, preventClose, children }: Props) {
+export default function AppDialog({ title, isOpen, onClose, preventClose, isNarrow, children }: Props) {
 	useEffect(() => {
 		if (!isOpen) return;
 		const handleKey = (e: KeyboardEvent) => {
@@ -30,7 +31,11 @@ export default function AppDialog({ title, isOpen, onClose, preventClose, childr
 	return createPortal(
 		<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
 			<div className="absolute inset-0 bg-black bg-opacity-50" onClick={() => !preventClose && onClose()} />
-			<section className="relative bg-card-body-primary rounded-lg p-4 flex flex-col gap-y-4 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+			<section
+				className={`relative bg-white rounded-lg p-5 flex flex-col gap-y-4 w-full max-h-[90vh] overflow-y-auto shadow-xl ${
+					isNarrow ? "max-w-sm" : "max-w-lg"
+				}`}
+			>
 				<div className="flex items-center">
 					<div className="flex-1 text-lg font-bold text-text-primary">{title}</div>
 					<button

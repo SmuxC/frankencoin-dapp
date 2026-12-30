@@ -1,4 +1,4 @@
-import { Abi, Address, decodeErrorResult, encodeFunctionData, erc20Abi, Hash, Hex, isHex, toEventSelector } from "viem";
+import { Abi, Address, decodeErrorResult, encodeFunctionData, erc20Abi, Hash, Hex, isHex, numberToHex, toEventSelector } from "viem";
 import {
 	AmplifiedPositionABI,
 	EquityABI,
@@ -121,6 +121,28 @@ const GAS_RESERVE = 150_000n;
 /** Start of the code of a normal account that uses a contract (EIP-7702). It still signs and pays by itself. */
 const DELEGATED = "0xef0100";
 
+const hasCode = async (account: Address, source: RpcSource) => {
+	const code = (await source.request("eth_getCode", [account, "latest"])) as string;
+	return code !== "0x" && !code.startsWith(DELEGATED);
+};
+
+/**
+ * The current block if the account is a contract, such as a Safe, otherwise undefined. Ask before sending: `waitForResult`
+ * needs it to find the transaction of a Safe.
+ */
+export async function contractStartBlock(account: Address, chainId: number, sources: RpcSource[]): Promise<number | undefined> {
+	for (const source of sources) {
+		try {
+			if (!(await chainMatches(source, chainId))) continue;
+			if (!(await hasCode(account, source))) return undefined;
+			return Number(await source.request("eth_blockNumber", []));
+		} catch {
+			// ask the next one
+		}
+	}
+	throw new ExitError("The network could not be reached, so nothing was sent. Set your own RPC or try again.");
+}
+
 /**
  * Gas limit with a margin. Interest and fees that build up until the transaction is included make it more expensive than
  * the estimate, and not every wallet adds a margin. Undefined leaves it to the wallet.
@@ -131,8 +153,7 @@ export async function gasLimit({ to, data }: Call, account: Address, chainId: nu
 	for (const source of sources) {
 		try {
 			if (!(await chainMatches(source, chainId))) continue;
-			const code = (await source.request("eth_getCode", [account, "latest"])) as string;
-			if (code !== "0x" && !code.startsWith(DELEGATED)) return undefined;
+			if (await hasCode(account, source)) return undefined;
 			const estimate = BigInt((await source.request("eth_estimateGas", [{ from: account, to, data }])) as string);
 			return (estimate * 3n) / 2n + GAS_RESERVE;
 		} catch {
@@ -143,24 +164,52 @@ export async function gasLimit({ to, data }: Call, account: Address, chainId: nu
 }
 
 const POLL_MS = 4000;
+/** The other owners of a Safe may have to sign first, which takes longer. */
+const CONTRACT_POLL_MS = 15_000;
+const TIMEOUT_MS = 300_000;
+const CONTRACT_TIMEOUT_MS = 1_800_000;
 
 /** A Safe reports a failed withdrawal with this event, while the transaction around it succeeds. */
 const SAFE_FAILURE = toEventSelector("ExecutionFailure(bytes32,uint256)");
+const SAFE_SUCCESS = toEventSelector("ExecutionSuccess(bytes32,uint256)");
+/** Nodes limit how many blocks can be searched at once. */
+const MAX_BLOCKS = 5000;
+/** Searched again, in case another node was ahead. */
+const OVERLAP_BLOCKS = 50;
 
 interface Receipt {
 	status?: string;
 	logs?: { address: string; topics: string[] }[];
 }
 
-/** Resolves to undefined if there is no result in time. The transaction may still go through later. */
+interface SafeLog {
+	topics: string[];
+	data: string;
+	transactionHash: Hash;
+}
+
+export interface Result {
+	status: "success" | "reverted";
+	/** on the blockchain, a Safe answers with a hash of its own at first */
+	hash: Hash;
+}
+
+/**
+ * Resolves to undefined if there is no result in time. The transaction may still go through later.
+ *
+ * A Safe that has not executed the transaction yet answers with its own hash, which no node knows. It puts that hash in the
+ * event of the execution, so with `startBlock` its events are searched as well.
+ */
 export async function waitForResult(
 	hash: Hash,
 	account: Address,
 	chainId: number,
 	sources: RpcSource[],
-	timeoutMs = 300_000
-): Promise<"success" | "reverted" | undefined> {
-	const end = Date.now() + timeoutMs;
+	startBlock?: number
+): Promise<Result | undefined> {
+	const isContract = startBlock !== undefined;
+	const end = Date.now() + (isContract ? CONTRACT_TIMEOUT_MS : TIMEOUT_MS);
+	let from = startBlock ?? 0;
 	let current = 0;
 	while (Date.now() < end) {
 		const source = sources[current % sources.length];
@@ -171,12 +220,29 @@ export async function waitForResult(
 				const isFailedSafe = receipt.logs?.some(
 					(l) => l.address.toLowerCase() === account.toLowerCase() && l.topics[0] === SAFE_FAILURE
 				);
-				return Number(receipt.status) === 1 && !isFailedSafe ? "success" : "reverted";
+				return { status: Number(receipt.status) === 1 && !isFailedSafe ? "success" : "reverted", hash };
+			}
+			if (isContract) {
+				const latest = Number(await source.request("eth_blockNumber", []));
+				const to = Math.min(latest, from + MAX_BLOCKS);
+				if (to >= from) {
+					const filter = {
+						address: account,
+						topics: [[SAFE_SUCCESS, SAFE_FAILURE]],
+						fromBlock: numberToHex(from),
+						toBlock: numberToHex(to),
+					};
+					const logs = (await source.request("eth_getLogs", [filter])) as SafeLog[];
+					// the hash is a topic since Safe 1.4, before that it is in the data
+					const log = logs.find((l) => (l.topics[1] ?? l.data.slice(0, 66)).toLowerCase() === hash.toLowerCase());
+					if (log) return { status: log.topics[0] === SAFE_SUCCESS ? "success" : "reverted", hash: log.transactionHash };
+					from = Math.max(from, to - OVERLAP_BLOCKS);
+				}
 			}
 		} catch {
 			current++; // ask the next one
 		}
-		await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+		await new Promise((resolve) => setTimeout(resolve, isContract ? CONTRACT_POLL_MS : POLL_MS));
 	}
 	return undefined;
 }

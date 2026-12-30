@@ -57,6 +57,8 @@ export interface SavingsAsset {
 	interest?: bigint;
 	/** Only the old module locks deposits. 0 if the savings can be withdrawn now, Infinity if they stay locked at the current interest rate of 0% */
 	lockedUntil?: number;
+	/** the module may not pay out interest, so it refuses every withdrawal once there is some */
+	isBlocked?: boolean;
 }
 
 export interface VaultAsset {
@@ -186,6 +188,7 @@ export async function findAssets(chainId: ChainId, account: Address, sources: Rp
 		})),
 	].map((s) => ({
 		...s,
+		isMinter: reader.add(zchf, FrankencoinABI, "isMinter", [s.module]),
 		interest: reader.add(s.module, SavingsV2ABI, "accruedInterest", [account]),
 		ticks: reader.add(s.module, SavingsV2ABI, "currentTicks"),
 		rate: reader.add(s.module, SavingsV2ABI, "currentRatePPM"),
@@ -447,7 +450,7 @@ export async function findAssets(chainId: ChainId, account: Address, sources: Rp
 			})
 			// Emptied positions are of no use. One that could not be read is kept.
 			.filter((p) => p.collateralBalance !== 0n || p.minted !== 0n),
-		savings: savings.flatMap(({ module, account: read, interest, ticks, rate }) => {
+		savings: savings.flatMap(({ module, account: read, interest, ticks, rate, isMinter }) => {
 			const what = `Savings in ${module}`;
 			const data = need<readonly [bigint, bigint, ...unknown[]]>(read, what);
 			const gross = need(interest, what);
@@ -470,6 +473,7 @@ export async function findAssets(chainId: ChainId, account: Address, sources: Rp
 					saved: data?.[0],
 					interest: data && gross !== undefined ? gross - (gross * referralFeePPM) / 1_000_000n : undefined,
 					lockedUntil,
+					isBlocked: isMinter.value === false && gross !== 0n,
 				},
 			];
 		}),

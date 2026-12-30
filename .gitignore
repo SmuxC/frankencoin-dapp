@@ -42,5 +42,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+
 # local notes, not part of the repo
-*.md
+/CLAUDE.md
+/docs/FALLBACK_PLAN.md

@@ -18,44 +18,30 @@ export default function TableHeader({ headers, subHeaders, actionCol, colSpan, t
 	};
 
 	return (
-		<div className="items-center justify-between rounded-t-lg bg-table-header-primary py-4 px-8 md:flex xl:px-12">
+		<div>
 			{/* @dev: this is desktop view */}
-			<div className={`max-md:hidden pl-8 flex-grow grid-cols-2 md:grid md:grid-cols-${colSpan || headers.length}`}>
-				{headers.map((header, i) => (
-					<div className={`${i > 0 ? "text-right" : ""}`} key={`table-header-${i}`} onClick={(e) => handleOnClick(header)}>
-						<span
-							className={`font-bold ${!!tab ? "cursor-pointer" : ""} ${
-								tab === header ? "text-text-active" : "text-text-header "
-							}`}
-						>
-							{header}
-						</span>
-						{tab === header ? (
-							<FontAwesomeIcon
-								icon={reverse ? faArrowUpShortWide : faArrowDownWideShort}
-								className="ml-2 cursor-pointer"
-								color="#092f62"
-							/>
-						) : null}
-					</div>
-				))}
-				{subHeaders
-					? subHeaders.map((header, i) => (
-							<div className={`${i > 0 ? "text-right" : ""}`} key={`table-header-${i}`}>
-								<span className="text-text-subheader">{header}</span>
-							</div>
-					  ))
-					: null}
-			</div>
-			{actionCol && (
-				<div className="max-md:hidden">
-					<div className={`text-text-header text-right w-40 flex-shrink-0 ${subHeaders ? "items-center" : ""}`}></div>
-					{subHeaders ? <span> </span> : null}
+			<div className="flex text-sm text-text-header max-md:hidden">
+				<div className={`grid flex-grow items-start grid-cols-${colSpan || headers.length}`}>
+					{headers.map((header, i) => (
+						<div key={header}>
+							<button
+								className={`text-left ${!!tab ? "" : "cursor-default"} ${tab === header ? "text-text-active" : ""}`}
+								onClick={() => handleOnClick(header)}
+							>
+								{header}
+								{tab === header && (
+									<FontAwesomeIcon icon={reverse ? faArrowUpShortWide : faArrowDownWideShort} className="ml-2" />
+								)}
+							</button>
+							{subHeaders?.[i] && <div className="text-xs">{subHeaders[i]}</div>}
+						</div>
+					))}
 				</div>
-			)}
+				{actionCol && <div className="w-[10rem] flex-shrink-0" />}
+			</div>
 
 			{/* @dev: this is mobile view */}
-			<TableHeadMobile headers={headers} tab={tab} reverse={reverse} tabOnChange={handleOnClick} />
+			{!!tab && <TableHeadMobile headers={headers} tab={tab} reverse={reverse} tabOnChange={handleOnClick} />}
 		</div>
 	);
 }

@@ -6,8 +6,3 @@ export const useContractUrl = (address: string, chain: SupportedChain = WAGMI_CH
 	const explorerLink = chain?.blockExplorers?.default.url || "https://etherscan.io";
 	return explorerLink + "/address/" + address;
 };
-
-export const useTxUrl = (hash: Hash, chain: SupportedChain = WAGMI_CHAIN) => {
-	const explorerLink = chain?.blockExplorers?.default.url || "https://etherscan.io";
-	return explorerLink + "/tx/" + hash;
-};

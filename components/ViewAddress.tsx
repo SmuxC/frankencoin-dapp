@@ -1,7 +1,6 @@
 import { FormEvent, useState } from "react";
 import { Address, getAddress, isAddress } from "viem";
 import AppButton from "./AppButton";
-import AddressInput from "./Input/AddressInput";
 
 /** Asks for an address to look at without connecting its wallet. */
 export default function ViewAddress({ onView }: { onView: (address: Address) => void }) {
@@ -17,16 +16,15 @@ export default function ViewAddress({ onView }: { onView: (address: Address) => 
 	};
 
 	return (
-		<form className="w-full max-w-xl" onSubmit={submit}>
-			<AddressInput
-				label="View any address, read-only"
+		<form className="flex flex-col gap-4" onSubmit={submit}>
+			<input
+				className="w-full rounded-lg bg-card-body-primary p-3 text-text-primary outline-none md:text-sm"
 				placeholder="0x..."
-				isTextLeft
+				aria-label="Address"
 				value={input}
-				onChange={setInput}
-				error={value && !isValid ? "This is not a valid address" : undefined}
+				onChange={(e) => setInput(e.target.value)}
 			/>
-			<AppButton disabled={!isValid}>View</AppButton>
+			<AppButton disabled={!isValid}>{value && !isValid ? "This is not a valid address" : "View"}</AppButton>
 		</form>
 	);
 }

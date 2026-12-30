@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import AppButtonSecondary from "@components/AppButtonSecondary";
 import TokenInput from "@components/Input/TokenInput";
 import { useSources } from "@hooks";
 import { ShareAsset } from "../../lib/onchain/assets";
@@ -10,7 +9,16 @@ import { useExit } from "./ExitContext";
 import ExitDialog, { ExitButton, Line } from "./ExitDialog";
 
 export default function SharesExit({ share }: { share: ShareAsset }) {
-	return <ExitButton disabled={share.balance === undefined}>{(close) => <SharesDialog share={share} onClose={close} />}</ExitButton>;
+	const canUnwrap = share.symbol === "WFPS" || !!share.canUnwrap;
+	return (
+		<ExitButton
+			label={share.canRedeem ? "Sell" : "Unwrap"}
+			disabled={share.balance === undefined}
+			isBlocked={!share.canRedeem && !canUnwrap}
+		>
+			{(close) => <SharesDialog share={share} onClose={close} />}
+		</ExitButton>
+	);
 }
 
 /** The value, once it has not changed for a moment. */
@@ -23,11 +31,21 @@ function useSettled<T>(value: T, delayMs = 500): T {
 	return settled;
 }
 
-function sellBlocked({ symbol, canRedeem, redeemableFrom }: ShareAsset, now: number): string | undefined {
+interface Reason {
+	/** in short, for the button */
+	problem: string;
+	blocked: string;
+}
+
+function sellBlocked({ symbol, canRedeem, redeemableFrom }: ShareAsset, now: number): Reason | undefined {
 	if (canRedeem) return undefined;
-	if (canRedeem === undefined) return "It could not be read whether these shares can be sold. Refresh the list.";
-	if (symbol === "FCS") return "FCS cannot be redeemed at the moment.";
-	return `Shares can be sold after a holding period of 90 days${redeemableFrom ? `, here ${until(redeemableFrom, now)}` : ""}.`;
+	if (canRedeem === undefined)
+		return { problem: "Not readable", blocked: "It could not be read whether these shares can be sold. Refresh the list." };
+	if (symbol === "FCS") return { problem: "Redemption closed", blocked: "FCS cannot be redeemed at the moment." };
+	return {
+		problem: redeemableFrom ? `Locked, ${until(redeemableFrom, now)}` : "Cannot be sold yet",
+		blocked: "Shares can be sold after a holding period of 90 days.",
+	};
 }
 
 function SharesDialog({ share, onClose }: { share: ShareAsset; onClose: () => void }) {
@@ -53,10 +71,13 @@ function SharesDialog({ share, onClose }: { share: ShareAsset; onClose: () => vo
 	});
 	const isKnown = settled === amount && proceeds !== undefined;
 
-	const blocked = !isUnwrapping
+	const reason: Reason | undefined = !isUnwrapping
 		? sellBlocked(share, now)
 		: symbol === "FCS" && !canUnwrap
-		? "FCS can be unwrapped once you have held them for longer than the average holder. This is not the case yet."
+		? {
+				problem: "Cannot be unwrapped yet",
+				blocked: "FCS can be unwrapped once you have held them for longer than the average holder. This is not the case yet.",
+		  }
 		: undefined;
 
 	return (
@@ -66,8 +87,9 @@ function SharesDialog({ share, onClose }: { share: ShareAsset; onClose: () => vo
 			label={isUnwrapping ? "Unwrap to FPS" : "Sell for ZCHF"}
 			success={isUnwrapping ? `${symbol} unwrapped` : `${symbol} sold`}
 			onClose={onClose}
-			blocked={blocked}
-			disabled={amount === 0n || isTooMuch || (!isUnwrapping && !isKnown)}
+			blocked={reason?.blocked}
+			problem={reason?.problem ?? (isTooMuch ? "You do not have that much" : undefined)}
+			disabled={amount === 0n || (!isUnwrapping && !isKnown)}
 			prepare={async (current) => {
 				if (isUnwrapping && symbol !== "FPS") return unwrapShares(symbol, amount);
 				const latest = await shareProceeds(symbol, amount, chainId, current);
@@ -77,13 +99,20 @@ function SharesDialog({ share, onClose }: { share: ShareAsset; onClose: () => vo
 			}}
 		>
 			{symbol !== "FPS" && (
-				<div className="grid grid-cols-2 gap-3">
-					<AppButtonSecondary active={!isUnwrapping} onClick={() => setIsUnwrapping(false)}>
-						Sell for ZCHF
-					</AppButtonSecondary>
-					<AppButtonSecondary active={isUnwrapping} onClick={() => setIsUnwrapping(true)}>
-						Unwrap to FPS
-					</AppButtonSecondary>
+				<div className="grid grid-cols-2 gap-1 rounded-lg bg-card-body-primary p-1">
+					{[false, true].map((unwrap) => (
+						<button
+							key={String(unwrap)}
+							type="button"
+							aria-pressed={unwrap === isUnwrapping}
+							className={`rounded-lg px-1 py-2 font-semibold max-md:text-sm ${
+								unwrap === isUnwrapping ? "bg-white shadow-sm" : "text-text-secondary hover:text-text-primary"
+							}`}
+							onClick={() => setIsUnwrapping(unwrap)}
+						>
+							{unwrap ? "Unwrap to FPS" : "Sell for ZCHF"}
+						</button>
+					))}
 				</div>
 			)}
 			<TokenInput
@@ -94,18 +123,19 @@ function SharesDialog({ share, onClose }: { share: ShareAsset; onClose: () => vo
 				max={balance}
 				limit={balance}
 				limitLabel="Available:"
-				error={isTooMuch ? "You do not have that much." : undefined}
 			/>
 			{isUnwrapping ? (
 				<>
 					<Line label="You receive">{isTooMuch ? "-" : `the same number of FPS`}</Line>
-					<div className="text-sm text-text-warning">
-						FPS can only be sold after a holding period of 90 days, which starts again for the FPS you receive. If you already
-						have FPS, their holding period becomes longer as well.
-					</div>
+					{!reason && (
+						<div className="text-sm text-text-warning">
+							FPS can only be sold after a holding period of 90 days, which starts again for the FPS you receive. If you
+							already have FPS, their holding period becomes longer as well.
+						</div>
+					)}
 				</>
 			) : (
-				!blocked && <Line label="You receive">{isKnown ? zchf(proceeds) : error ? "Not readable" : isTooMuch ? "-" : "..."}</Line>
+				!reason && <Line label="You receive">{isKnown ? zchf(proceeds) : error ? "Not readable" : isTooMuch ? "-" : "..."}</Line>
 			)}
 		</ExitDialog>
 	);

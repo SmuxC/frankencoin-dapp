@@ -1,23 +1,20 @@
 import Head from "next/head";
-import { SOCIAL } from "@utils";
-import AppLink from "@components/AppLink";
+import AppButton from "@components/AppButton";
 
 export default function Custom404() {
 	return (
-		<>
+		<main className="flex min-h-screen flex-col items-center justify-center bg-top-primary px-4 py-12 text-center text-white">
 			<Head>
-				<title>Frankencoin - 404</title>
+				<title>Page not found - Frankencoin Fallback</title>
 			</Head>
-
-			<div className="flex flex-col items-center justify-center w-full text-center" style={{ height: "60vh" }}>
-				<h1 className="text-right text-4xl font-bold">
-					<picture>
-						<img src="/assets/logoSquare.svg" alt="logo" className="h-20" />
-					</picture>
-				</h1>
-				<h1 className="text-4xl font-bold mt-10">You seem to be in the wrong place</h1>
-				<AppLink className="mt-[4rem] -mb-[4rem]" label="Source code on GitHub" href={SOCIAL.Github_dapp} external={true} />
+			<div className="text-8xl font-bold leading-none md:text-9xl">404</div>
+			<h1 className="mt-6 text-2xl font-bold">Page not found</h1>
+			<div className="mt-2 max-w-sm text-top-text">
+				This page does not exist. You can see and withdraw your assets on the main page.
 			</div>
-		</>
+			<AppButton to="/" width="w-auto" className="mt-8">
+				Go to the main page
+			</AppButton>
+		</main>
 	);
 }

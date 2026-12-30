@@ -19,7 +19,6 @@
 	"dependencies": {
 		"@ethersproject/units": "^5.7.0",
 		"@fortawesome/fontawesome-svg-core": "^6.4.2",
-		"@fortawesome/free-brands-svg-icons": "^6.4.2",
 		"@fortawesome/free-solid-svg-icons": "^6.4.2",
 		"@fortawesome/react-fontawesome": "^0.2.0",
 		"@frankencoin/zchf": "0.3.30",
@@ -36,6 +35,7 @@
 		"eslint-config-next": "^13.5.3",
 		"next": "^14.2.35",
 		"next-seo": "^5.15.0",
+		"qrcode": "1.5.3",
 		"react": "^18.2.0",
 		"react-dom": "^18.2.0",
 		"react-select": "^5.8.0",
@@ -44,14 +44,11 @@
 		"wagmi": "^3.7.6"
 	},
 	"devDependencies": {
-		"@babel/core": "^7.20.5",
+		"@types/qrcode": "1.5.5",
 		"autoprefixer": "^10.4.14",
-		"babel-loader": "^8.3.0",
-		"flowbite": "^2.3.0",
 		"postcss": "^8.4.19",
 		"prettier": "^2.8.1",
 		"tailwindcss": "^3.3.3",
-		"ts-loader": "^9.5.1",
 		"typescript": "^5.7.3"
 	},
 	"resolutions": {

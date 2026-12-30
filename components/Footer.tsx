@@ -1,25 +1,24 @@
-import Link from "next/link";
 import { SOCIAL } from "@utils";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { IconProp } from "@fortawesome/fontawesome-svg-core";
-import { faBook, faComments } from "@fortawesome/free-solid-svg-icons";
-import { faGithub, faTelegram } from "@fortawesome/free-brands-svg-icons";
 
+const LINKS = [
+	{ text: "Main app", url: SOCIAL.App },
+	{ text: "Docs", url: SOCIAL.Docs },
+	{ text: "Forum", url: SOCIAL.Forum },
+	{ text: "Source code", url: SOCIAL.Github_dapp },
+];
+
+/** One quiet line. Velebit runs one fallback app per protocol, each on its own subdomain. */
 export default function Footer() {
 	return (
-		<ul className="flex gap-8 justify-center py-8 bg-layout-footer text-layout-primary">
-			<FooterButton link={SOCIAL.Github_dapp} text="Source code" icon={faGithub} />
-			<FooterButton link={SOCIAL.Docs} text="Docs" icon={faBook} />
-			<FooterButton link={SOCIAL.Forum} text="Forum" icon={faComments} />
-			<FooterButton link={SOCIAL.Telegram} text="Telegram" icon={faTelegram} />
-		</ul>
+		<footer className="mx-auto flex w-full max-w-[1228px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-4 text-xs text-text-secondary md:px-8">
+			<span>Velebit · Not the official Frankencoin app</span>
+			<nav aria-label="Footer" className="flex flex-wrap gap-x-4">
+				{LINKS.map(({ text, url }) => (
+					<a key={text} href={url} target="_blank" rel="noreferrer" className="hover:text-text-primary">
+						{text}
+					</a>
+				))}
+			</nav>
+		</footer>
 	);
 }
-
-const FooterButton = ({ link, text, icon }: { link: string; text: string; icon: IconProp }) => (
-	<li>
-		<Link href={link} target="_blank" rel="noreferrer" title={text} aria-label={text} className="hover:opacity-70">
-			<FontAwesomeIcon icon={icon} className="w-6 h-6" />
-		</Link>
-	</li>
-);

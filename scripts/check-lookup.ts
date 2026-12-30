@@ -8,7 +8,7 @@ import { ADDRESS, ChainId, FrankencoinABI, PositionV2ABI, SavingsABI, SupportedC
 import { Assets, findAssets } from "../lib/onchain/assets";
 import { AMPLIFIERS, POSITION_FACTORIES } from "../lib/onchain/addresses";
 import { Reader } from "../lib/onchain/batch";
-import { ethCall, getSources, httpSource, publicRpcUrls, RpcSource, walletSource } from "../lib/onchain/rpc";
+import { ethCall, getSources, httpSource, publicRpcUrls, RpcSource, urlSource, walletSource } from "../lib/onchain/rpc";
 
 const API = "https://api.frankencoin.com";
 const CONCURRENCY = 4;
@@ -172,6 +172,12 @@ async function badRpcs() {
 	await next("wallet on another network", walletSource(provider("0xa"), 1));
 	const w = await findAssets(1, owner, [walletSource(provider("0x1"), 1), real]);
 	check(w.stats.kind === "wallet" && w.positions.length === expected, "wallet should be used first");
+
+	const socket = urlSource("wss://ethereum-rpc.publicnode.com", "custom");
+	const s = await findAssets(1, owner, [socket, real]);
+	check(s.stats.kind === "custom" && s.positions.length === expected && s.problems.length === 0, "WebSocket: should be used and agree");
+	await next("WebSocket on another network", urlSource("wss://optimism-rpc.publicnode.com", "custom"));
+	await next("WebSocket that cannot be reached", urlSource("ws://127.0.0.1:9", "custom"));
 
 	const none = await findAssets(1, owner, [source("broken", () => Promise.reject(new Error("Internal error")))]).then(
 		() => "resolved",

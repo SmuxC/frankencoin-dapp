@@ -4,7 +4,7 @@ import { AmplifiedAsset, ChallengeAsset, PendingReturnAsset } from "../../lib/on
 import { useExit } from "../Exits/ExitContext";
 import { AmplifiedExit, ChallengeExit, ReturnExit } from "../Exits/ClaimExits";
 import AssetTable, { Cell, TokenCell } from "./AssetTable";
-import { NOT_READABLE, timeLeft, toNumber, tokenAmount, until, zchf } from "./format";
+import { NOT_READABLE, timeLeft, timeTo, toNumber, tokenAmount, zchf } from "./format";
 
 export function AmplifiedTable({ chainId, amplified, now }: { chainId: ChainId; amplified: AmplifiedAsset[]; now: number }) {
 	const exit = useExit();
@@ -12,7 +12,6 @@ export function AmplifiedTable({ chainId, amplified, now }: { chainId: ChainId; 
 
 	return (
 		<AssetTable
-			title="Amplified Liquidity"
 			rows={amplified}
 			rowKey={(a) => a.address}
 			defaultTab="Borrowed"
@@ -51,12 +50,12 @@ export function AmplifiedTable({ chainId, amplified, now }: { chainId: ChainId; 
 				},
 				{
 					header: "State",
-					subHeader: "Time Left",
+					subHeader: "",
 					sortBy: (a) => (a.expiration === undefined ? undefined : -a.expiration),
 					cell: ({ expiration }) => {
 						if (expiration === undefined) return <Cell value={NOT_READABLE} />;
 						return expiration > now ? (
-							<Cell value="Open" sub={timeLeft(expiration, now)} />
+							<Cell value="Open" sub={timeTo("expires", expiration, now)} />
 						) : (
 							<Cell value="Expired" sub={`since ${formatDate(expiration)}`} isWarning />
 						);
@@ -72,7 +71,6 @@ export function ChallengesTable({ chainId, challenges, now }: { chainId: ChainId
 
 	return (
 		<AssetTable
-			title="Challenges"
 			rows={challenges}
 			rowKey={(c) => `${c.hub}-${c.number}`}
 			defaultTab="Started"
@@ -101,12 +99,12 @@ export function ChallengesTable({ chainId, challenges, now }: { chainId: ChainId
 				},
 				{
 					header: "State",
-					subHeader: "Time Left",
+					subHeader: "",
 					sortBy: (c) => c.cancellableUntil,
 					cell: ({ cancellableUntil }) => {
 						if (cancellableUntil === undefined) return <Cell value={NOT_READABLE} />;
 						return cancellableUntil >= now ? (
-							<Cell value="Can Be Cancelled" sub={until(cancellableUntil, now)} />
+							<Cell value="Can Be Cancelled" sub={`for another ${timeLeft(cancellableUntil, now)}`} />
 						) : (
 							<Cell value="In Auction" sub="returned when someone bids" isWarning />
 						);
@@ -122,7 +120,6 @@ export function PendingReturnsTable({ chainId, returns }: { chainId: ChainId; re
 
 	return (
 		<AssetTable
-			title="Postponed Returns"
 			rows={returns}
 			rowKey={(r) => `${r.hub}-${r.collateral.address}`}
 			action={exit && ((r) => <ReturnExit pending={r} />)}

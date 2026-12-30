@@ -1,16 +1,17 @@
 {
-	"short_name": "ZCHF",
-	"name": "Frankencoin App",
-	"description": "Collateralized, oracle-free stablecoin that tracks the value of the Swiss franc.",
+	"short_name": "Frankencoin Fallback",
+	"name": "Frankencoin Fallback",
+	"description": "Withdraw your Frankencoin assets when the main app is not available.",
+	"iconPath": "icon.png",
 	"icons": [
 		{
-			"src": "icon.ico",
-			"sizes": "any",
-			"type": "image/ico"
+			"src": "icon.png",
+			"sizes": "512x512",
+			"type": "image/png"
 		}
 	],
 	"start_url": ".",
 	"display": "standalone",
-	"theme_color": "#000000",
+	"theme_color": "#202020",
 	"background_color": "#ffffff"
 }

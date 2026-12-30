@@ -83,6 +83,86 @@ export function httpSource(url: string, kind: SourceKind = "public"): RpcSource 
 	};
 }
 
+interface Socket {
+	request: (method: string, params: unknown[]) => Promise<unknown>;
+}
+
+/** Without requests, a connection is closed after this time. */
+const SOCKET_IDLE_MS = 10_000;
+/** Open connections by url, so that several reads share one. */
+const sockets = new Map<string, Socket>();
+
+function openSocket(url: string): Socket {
+	const { host } = new URL(url);
+	const pending = new Map<number, { resolve: (result: unknown) => void; reject: (error: Error) => void }>();
+	let nextId = 1;
+	let idle: ReturnType<typeof setTimeout> | undefined;
+
+	let ws: WebSocket;
+	try {
+		ws = new WebSocket(url);
+	} catch {
+		throw new SourceUnavailableError(`${host} cannot be reached`);
+	}
+
+	/** Gives up the connection. The next request opens a new one. */
+	const end = (error: Error) => {
+		clearTimeout(idle);
+		if (sockets.get(url) === socket) sockets.delete(url);
+		pending.forEach(({ reject }) => reject(error));
+		pending.clear();
+		ws.close();
+	};
+
+	const opened = new Promise<void>((resolve) => ws.addEventListener("open", () => resolve()));
+	ws.addEventListener("error", () => end(new SourceUnavailableError(`${host} cannot be reached`)));
+	ws.addEventListener("close", ({ code }) =>
+		// 1009: the message was too big, a smaller one may work
+		end(code === 1009 ? new Error(`${host}: request too large`) : new SourceUnavailableError(`${host} closed the connection`))
+	);
+	ws.addEventListener("message", ({ data }) => {
+		let body: any;
+		try {
+			body = JSON.parse(data);
+		} catch {
+			return end(new SourceUnavailableError(`${host} gave an unreadable answer`));
+		}
+		const request = pending.get(body?.id);
+		if (!request) return;
+		pending.delete(body.id);
+		if (body.error) request.reject(new RpcError(body.error.message ?? `${host} answered an error`, body.error.code, body.error.data));
+		else if (body.result === undefined) request.reject(new Error(`${host} answered nothing`));
+		else request.resolve(body.result);
+		if (pending.size === 0) idle = setTimeout(() => end(new SourceUnavailableError("Not in use")), SOCKET_IDLE_MS);
+	});
+
+	const socket: Socket = {
+		request: async (method, params) => {
+			clearTimeout(idle);
+			const id = nextId++;
+			const answer = new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+			opened.then(() => pending.has(id) && ws.send(JSON.stringify({ jsonrpc: "2.0", id, method, params })));
+			// A connection that does not answer is not used again.
+			const timer = setTimeout(() => end(new SourceUnavailableError("No answer in time")), TIMEOUT_MS);
+			return answer.finally(() => clearTimeout(timer));
+		},
+	};
+	sockets.set(url, socket);
+	return socket;
+}
+
+/** Like `httpSource`, for ws:// and wss:// urls. Connects with the first request. */
+export function webSocketSource(url: string, kind: SourceKind = "public"): RpcSource {
+	return {
+		kind,
+		label: new URL(url).host,
+		request: async (method, params) => (sockets.get(url) ?? openSocket(url)).request(method, params),
+	};
+}
+
+export const urlSource = (url: string, kind?: SourceKind): RpcSource =>
+	/^wss?:/.test(url) ? webSocketSource(url, kind) : httpSource(url, kind);
+
 export function walletSource(provider: Eip1193Provider, chainId: number, label = "your wallet"): RpcSource {
 	return {
 		kind: "wallet",
@@ -108,7 +188,9 @@ export function parseRpcUrl(input: string): string | undefined {
 	try {
 		const url = new URL(input.trim());
 		const isLocal = ["localhost", "127.0.0.1"].includes(url.hostname);
-		return url.protocol === "https:" || (url.protocol === "http:" && isLocal) ? url.toString() : undefined;
+		url.hash = ""; // not allowed in WebSocket urls
+		const isAllowed = ["https:", "wss:"].includes(url.protocol) || (["http:", "ws:"].includes(url.protocol) && isLocal);
+		return isAllowed ? url.toString() : undefined;
 	} catch {
 		return undefined;
 	}
@@ -131,7 +213,7 @@ export function getSources(chainId: number, wallet?: RpcSource): RpcSource[] {
 	const custom = getCustomRpc(chainId);
 	return [
 		...(wallet ? [wallet] : []),
-		...(custom ? [httpSource(custom, "custom")] : []),
+		...(custom ? [urlSource(custom, "custom")] : []),
 		...publicRpcUrls(chainId).map((url) => httpSource(url)),
 	];
 }

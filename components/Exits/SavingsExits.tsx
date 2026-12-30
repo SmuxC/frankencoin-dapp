@@ -7,8 +7,12 @@ import { useExit } from "./ExitContext";
 import ExitDialog, { ExitButton, Line } from "./ExitDialog";
 
 export function SavingsExit({ savings }: { savings: SavingsAsset }) {
+	const { now } = useExit()!;
 	return (
-		<ExitButton disabled={savings.saved === undefined || savings.interest === undefined}>
+		<ExitButton
+			disabled={savings.saved === undefined || savings.interest === undefined}
+			isBlocked={savings.isBlocked || (savings.lockedUntil !== undefined && savings.lockedUntil > now)}
+		>
 			{(close) => <SavingsDialog savings={savings} onClose={close} />}
 		</ExitButton>
 	);
@@ -20,6 +24,8 @@ function SavingsDialog({ savings, onClose }: { savings: SavingsAsset; onClose: (
 	const [input, setInput] = useState(total.toString());
 	const amount = BigInt(input || 0);
 	const { lockedUntil } = savings;
+	const isLocked = lockedUntil !== undefined && lockedUntil > now;
+	const isTooMuch = amount > total;
 
 	return (
 		<ExitDialog
@@ -27,8 +33,21 @@ function SavingsDialog({ savings, onClose }: { savings: SavingsAsset; onClose: (
 			label="Withdraw"
 			success="Savings withdrawn"
 			onClose={onClose}
-			blocked={lockedUntil && lockedUntil > now ? `These savings are locked, ${until(lockedUntil, now)}.` : undefined}
-			disabled={amount === 0n || amount > total}
+			blocked={
+				savings.isBlocked
+					? "The savings module on this network has no permission to pay out interest, so it refuses every withdrawal."
+					: undefined
+			}
+			problem={
+				savings.isBlocked
+					? "Withdrawals are refused"
+					: isLocked
+					? `Locked, ${until(lockedUntil, now)}`
+					: isTooMuch
+					? "You have not saved that much"
+					: undefined
+			}
+			disabled={amount === 0n}
 			// Everything includes the interest that is added until the transaction is included.
 			prepare={async () => exitSavings(savings, account, amount === total ? undefined : amount)}
 		>
@@ -40,9 +59,11 @@ function SavingsDialog({ savings, onClose }: { savings: SavingsAsset; onClose: (
 				max={total}
 				limit={total}
 				limitLabel="Available:"
-				error={amount > total ? "You have not saved that much." : undefined}
 			/>
-			<Line label="Interest included in the total">{zchf(savings.interest)}</Line>
+			<div className="flex flex-col gap-1">
+				<Line label="You receive">{isTooMuch ? "-" : zchf(amount)}</Line>
+				<Line label="Interest included">{zchf(savings.interest)}</Line>
+			</div>
 		</ExitDialog>
 	);
 }
@@ -68,7 +89,8 @@ function VaultDialog({ vault, onClose }: { vault: VaultAsset; onClose: () => voi
 			label="Redeem"
 			success="svZCHF redeemed"
 			onClose={onClose}
-			disabled={amount === 0n || isTooMuch}
+			problem={isTooMuch ? "You do not have that much" : undefined}
+			disabled={amount === 0n}
 			prepare={async () => exitVault(vault, account, amount)}
 		>
 			<TokenInput
@@ -79,7 +101,6 @@ function VaultDialog({ vault, onClose }: { vault: VaultAsset; onClose: () => voi
 				max={shares}
 				limit={shares}
 				limitLabel="Available:"
-				error={isTooMuch ? "You do not have that much." : undefined}
 			/>
 			<Line label="You receive">{isTooMuch ? "-" : zchf((vault.value! * amount) / shares)}</Line>
 		</ExitDialog>

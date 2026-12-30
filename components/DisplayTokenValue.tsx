@@ -27,7 +27,7 @@ export default function DisplayTokenValue({
 	};
 
 	return (
-		<div className={`md:-ml-12 flex items-center ${className}`}>
+		<div className={`flex items-center ${className ?? ""}`}>
 			<Link href={url} onClick={openExplorer}>
 				<div className="mr-4 cursor-pointer">
 					<TokenLogo currency={symbol} />
@@ -35,7 +35,7 @@ export default function DisplayTokenValue({
 			</Link>
 
 			<div className="flex flex-col">
-				<span className="text-left">{amount}</span>
+				<span className="text-left font-bold">{amount}</span>
 				<span className={`text-left ${valueClassName}`}>{value}</span>
 			</div>
 		</div>

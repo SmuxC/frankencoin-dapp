@@ -10,7 +10,6 @@ import {
 	SavingsV2ABI,
 	UniswapAmplifierABI,
 } from "@frankencoin/zchf";
-import { ERC4626ABI } from "../../abis/ERC4626";
 import { AmplifiedAsset, ChallengeAsset, PendingReturnAsset, PositionAsset, SavingsAsset, VaultAsset } from "./assets";
 import { Reader } from "./batch";
 import { RpcSource } from "./rpc";

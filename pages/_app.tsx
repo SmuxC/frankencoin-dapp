@@ -5,9 +5,9 @@ import type { AppProps } from "next/app";
 import { ToastContainer } from "react-toastify";
 import { config } from "@fortawesome/fontawesome-svg-core";
 
-import Layout from "@components/Layout";
 import NextSeoProvider from "@components/NextSeoProvider";
 import Web3Provider from "@components/Web3Provider";
+import { DappProvider } from "@hooks";
 
 // Icons are unstyled at first if they add their styles at runtime.
 config.autoAddCss = false;
@@ -24,9 +24,9 @@ export default function App({ Component, pageProps }: AppProps) {
 				closeButton={false}
 			/>
 			<NextSeoProvider />
-			<Layout>
+			<DappProvider>
 				<Component {...pageProps} />
-			</Layout>
+			</DappProvider>
 		</Web3Provider>
 	);
 }

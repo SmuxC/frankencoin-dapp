@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleQuestion } from "@fortawesome/free-solid-svg-icons";
+import { LOGO_SIZES } from "./TokenLogo";
 
 interface Props {
 	chain: string;
-	size?: number;
+	size?: keyof typeof LOGO_SIZES;
 }
 
 export default function ChainLogo({ chain, size = 8 }: Props) {
@@ -28,9 +29,9 @@ export default function ChainLogo({ chain, size = 8 }: Props) {
 
 	return imgExist ? (
 		<picture className=" relative">
-			<img src={src} className={`w-${size} h-${size} rounded-full`} alt="token-logo" onError={onImageError} />
+			<img src={src} className={`${LOGO_SIZES[size]} rounded-full`} alt="" onError={onImageError} />
 		</picture>
 	) : (
-		<FontAwesomeIcon icon={faCircleQuestion} className={`w-${size} h-${size} mr-2`} />
+		<FontAwesomeIcon icon={faCircleQuestion} className={`${LOGO_SIZES[size]} mr-2`} />
 	);
 }

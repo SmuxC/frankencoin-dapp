@@ -32,15 +32,13 @@ export default function TableRow({
 }: Props) {
 	return (
 		<div
-			className={`${className} ${
+			className={`${className ?? ""} ${
 				paddingY ?? "py-4"
-			} bg-table-row-primary md:hover:bg-table-row-hover cursor-default px-8 xl:px-12 border-t border-table-header-secondary last:rounded-b-lg duration-300`}
+			} cursor-default rounded-lg bg-table-row-primary px-5 duration-200 md:hover:bg-table-row-hover`}
 		>
-			<div className="flex sm:pl-8 flex-col justify-between gap-y-5 md:flex-row">
+			<div className="flex flex-col justify-between gap-y-4 md:flex-row md:items-center">
 				{/* @dev: this is desktop view */}
-				<div className={`max-md:hidden text-right grid flex-grow grid-cols-${colSpan || children.length} items-center`}>
-					{children}
-				</div>
+				<div className={`max-md:hidden grid flex-grow grid-cols-${colSpan || children.length} items-center`}>{children}</div>
 
 				{/* @dev: this is mobile view */}
 				<TableRowMobile headers={headers} subHeaders={subHeaders} tab={tab} className={classNameMobile} rawHeader={rawHeader}>
@@ -48,10 +46,10 @@ export default function TableRow({
 				</TableRowMobile>
 
 				{/* @dev: this is desktop/mobile action view */}
-				{actionCol && <div className="flex-shrink-0 md:w-[8rem] md:ml-[2rem] max-md:w-full my-2">{actionCol}</div>}
+				{actionCol && <div className="flex-shrink-0 md:w-[9.5rem] md:ml-[0.5rem] max-md:w-full">{actionCol}</div>}
 			</div>
 
-			{footer && <div className="sm:pl-8 mt-2">{footer}</div>}
+			{footer && <div className="mt-2">{footer}</div>}
 		</div>
 	);
 }

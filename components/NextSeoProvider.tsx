@@ -11,11 +11,8 @@ export default function NextSeoProvider() {
 			}}
 			themeColor="#d35384"
 			additionalLinkTags={[
-				{
-					rel: "icon",
-					href: "/favicon.ico",
-					type: "image/png",
-				},
+				// No icon. Without this, browsers would ask for /favicon.ico.
+				{ rel: "icon", href: "data:," },
 			]}
 		/>
 	);

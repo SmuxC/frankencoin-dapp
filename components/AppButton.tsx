@@ -34,7 +34,7 @@ export default function AppButton({
 	note,
 }: Props) {
 	const busy = isLoading || loading;
-	const sizeClass = size === "small" ? "px-2 py-1 md:px-3 md:py-1 text-sm" : size === "medium" ? "py-2" : "py-3";
+	const sizeClass = size === "small" ? "!px-3 !py-1 text-sm" : size === "large" ? "!py-3" : "";
 
 	const btnClass = `btn ${className ?? ""} ${sizeClass} ${
 		disabled || busy

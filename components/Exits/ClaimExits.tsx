@@ -1,5 +1,5 @@
 import { useState } from "react";
-import NormalInput from "@components/Input/NormalInput";
+import TokenInput from "@components/Input/TokenInput";
 import { AmplifiedAsset, ChallengeAsset, PendingReturnAsset } from "../../lib/onchain/assets";
 import { CANCEL_MARGIN_SECONDS, cancelChallenge, claimReturn, exitAmplified } from "../../lib/onchain/exits";
 import { tokenAmount, until, zchf } from "../Assets/format";
@@ -34,16 +34,24 @@ function AmplifiedDialog({ position, onClose }: { position: AmplifiedAsset; onCl
 			label="Withdraw"
 			success="Liquidity withdrawn"
 			onClose={onClose}
-			disabled={!isValid || missing > 0n}
+			problem={
+				!isValid && input !== "" ? "Enter a number from 1 to 100" : missing > 0n ? "Not enough ZCHF in your wallet" : undefined
+			}
+			disabled={!isValid}
 			prepare={(sources) => exitAmplified(position, part(position.liquidity!), chainId, sources)}
 		>
-			<NormalInput
-				label="Share to withdraw"
+			<TokenInput
+				label="Share to withdraw, in percent"
 				symbol="%"
+				hideLogo
 				digit={0}
 				value={input}
 				onChange={setInput}
-				error={isValid || input === "" ? undefined : "Enter a number from 1 to 100"}
+				max={100n}
+				limit={100n}
+				limitDigit={0}
+				limitLabel="Available:"
+				limitUnit="%"
 			/>
 			<div className="flex flex-col gap-1">
 				<Line label="You receive about">{tokenAmount(part(position.usdAmount!), position.usd)}</Line>
@@ -67,8 +75,14 @@ function AmplifiedDialog({ position, onClose }: { position: AmplifiedAsset; onCl
 }
 
 export function ChallengeExit({ challenge }: { challenge: ChallengeAsset }) {
+	const { now } = useExit()!;
+	const { cancellableUntil } = challenge;
 	return (
-		<ExitButton label="Cancel" disabled={challenge.cancellableUntil === undefined}>
+		<ExitButton
+			label="Cancel"
+			disabled={cancellableUntil === undefined}
+			isBlocked={cancellableUntil !== undefined && now > cancellableUntil - CANCEL_MARGIN_SECONDS}
+		>
 			{(close) => <ChallengeDialog challenge={challenge} onClose={close} />}
 		</ExitButton>
 	);
@@ -85,11 +99,8 @@ function ChallengeDialog({ challenge, onClose }: { challenge: ChallengeAsset; on
 			label="Cancel Challenge"
 			success="Challenge cancelled"
 			onClose={onClose}
-			blocked={
-				isTooLate
-					? "It is too late to cancel this challenge. Your collateral is returned to you when someone bids for the position."
-					: undefined
-			}
+			problem={isTooLate ? "Too late to cancel" : undefined}
+			blocked={isTooLate ? "Your collateral is returned to you when someone bids for the position." : undefined}
 			payout={challenge.collateral && { token: challenge.collateral.address, from: challenge.hub, amount: challenge.size }}
 			prepare={(sources) => cancelChallenge(challenge, chainId, sources)}
 		>
@@ -107,11 +118,11 @@ function ChallengeDialog({ challenge, onClose }: { challenge: ChallengeAsset; on
 export function ReturnExit({ pending }: { pending: PendingReturnAsset }) {
 	const { account } = useExit()!;
 	return (
-		<ExitButton>
+		<ExitButton label="Claim">
 			{(close) => (
 				<ExitDialog
-					title={`Withdraw ${pending.collateral.symbol}`}
-					label="Withdraw"
+					title={`Claim ${pending.collateral.symbol}`}
+					label="Claim"
 					success={`${pending.collateral.symbol} withdrawn`}
 					onClose={close}
 					payout={{ token: pending.collateral.address, from: pending.hub, amount: pending.amount }}

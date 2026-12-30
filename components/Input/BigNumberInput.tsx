@@ -13,6 +13,7 @@ export type BigNumberInputProps = {
 	min?: string;
 	className?: string;
 	disabled?: boolean;
+	ariaLabel?: string;
 };
 
 export function BigNumberInput({
@@ -26,6 +27,7 @@ export function BigNumberInput({
 	min,
 	className,
 	disabled,
+	ariaLabel,
 }: BigNumberInputProps) {
 	const inputRefFallback = React.useRef<HTMLInputElement>(null);
 	const inputRef = inputRefChild || inputRefFallback;
@@ -95,6 +97,7 @@ export function BigNumberInput({
 		className: "truncate bg-transparent " + className,
 		autoFocus,
 		disabled,
+		"aria-label": ariaLabel,
 	};
 
 	return (

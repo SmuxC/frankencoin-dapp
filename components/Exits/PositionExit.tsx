@@ -12,16 +12,28 @@ const isReadable = (p: PositionAsset) =>
 	![p.collateral?.decimals, p.collateralBalance, p.minimumCollateral, p.minted, p.repayAmount, p.price].includes(undefined) &&
 	![p.challengedAmount, p.cooldown, p.closed].includes(undefined as never);
 
-function blockedReason(p: PositionAsset, now: number): string | undefined {
-	if (p.challengedAmount! > 0n) return "This position is being challenged. Its collateral is locked until the challenge has ended.";
+/** Why nothing can be withdrawn now, in short and explained */
+function blockedReason(p: PositionAsset, now: number): { problem: string; blocked: string } | undefined {
+	if (p.challengedAmount! > 0n)
+		return {
+			problem: "Being challenged",
+			blocked: "This position is being challenged. Its collateral is locked until the challenge has ended.",
+		};
 	const hasNoCooldown = p.closed && p.version === 1;
-	if (p.cooldown! >= now && !hasNoCooldown) return `This position is in its cooldown period, ${until(p.cooldown!, now)}.`;
+	if (p.cooldown! >= now && !hasNoCooldown)
+		return { problem: `Locked, ${until(p.cooldown!, now)}`, blocked: "This position is in its cooldown period." };
 	return undefined;
 }
 
 export default function PositionExit({ position }: { position: PositionAsset }) {
+	const { now } = useExit()!;
+	const readable = isReadable(position);
 	return (
-		<ExitButton disabled={!isReadable(position) || position.collateralBalance === 0n}>
+		<ExitButton
+			label={position.repayAmount === 0n ? "Withdraw" : "Repay & Withdraw"}
+			disabled={!readable || position.collateralBalance === 0n}
+			isBlocked={readable && !!blockedReason(position, now)}
+		>
 			{(close) => <PositionDialog position={position} onClose={close} />}
 		</ExitButton>
 	);
@@ -40,20 +52,18 @@ function PositionDialog({ position, onClose }: { position: PositionAsset; onClos
 	const affordable = funds === undefined ? 0n : affordableCollateral(state, funds);
 	const isWorthwhile = affordable * state.price >= 10n ** 36n; // at least 1 ZCHF at the liquidation price
 
-	const inputError = isTooMuch
-		? "The position does not hold that much."
-		: plan.isBelowMinimum
-		? `Withdraw everything, or leave at least the minimum in the position.`
-		: undefined;
+	const inputError = isTooMuch ? "More than the position holds" : plan.isBelowMinimum ? "Withdraw all or leave the minimum" : undefined;
+	const reason = blockedReason(position, now);
 
 	return (
 		<ExitDialog
 			title={`Withdraw ${token.symbol}`}
-			label={plan.cost > 0n ? "Repay and Withdraw" : "Withdraw"}
+			label={plan.cost > 0n ? "Repay & Withdraw" : "Withdraw"}
 			success={`${token.symbol} withdrawn`}
 			onClose={onClose}
-			blocked={blockedReason(position, now)}
-			disabled={withdraw === 0n || !!inputError || missing > 0n}
+			blocked={reason?.blocked}
+			problem={reason?.problem ?? inputError ?? (missing > 0n ? "Not enough ZCHF in your wallet" : undefined)}
+			disabled={withdraw === 0n}
 			payout={{ token: token.address, from: position.address, amount: withdraw }}
 			prepare={(sources) => exitPosition(position.address, state, withdraw, chainId, sources)}
 		>
@@ -68,13 +78,13 @@ function PositionDialog({ position, onClose }: { position: PositionAsset; onClos
 				limit={state.collateralBalance}
 				limitDigit={token.decimals}
 				limitLabel="In the position:"
-				error={inputError}
 			/>
 			{!isKnownToken(token.address) && <div className="break-all text-sm text-text-warning">Unknown token {token.address}</div>}
 			<div className="flex flex-col gap-1">
 				<Line label="You pay to repay the debt" isWarning={missing > 0n}>
 					{zchf(plan.cost)}
 				</Line>
+				<Line label="You receive">{inputError ? "-" : tokenAmount(withdraw, token)}</Line>
 				<Line label="In your wallet">{zchf(funds)}</Line>
 				{missing > 0n && (
 					<Line label="Missing" isWarning>
@@ -87,7 +97,7 @@ function PositionDialog({ position, onClose }: { position: PositionAsset; onClos
 			</div>
 			{missing > 0n && isWorthwhile && (
 				<AppButtonSecondary onClick={() => setInput(affordable.toString())}>
-					Withdraw what my ZCHF allows: {tokenAmount(affordable, token)}
+					<span>Withdraw what my ZCHF allows: {tokenAmount(affordable, token)}</span>
 				</AppButtonSecondary>
 			)}
 			{missing > 0n && !isWorthwhile && (

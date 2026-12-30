@@ -3,6 +3,7 @@ import { Address } from "viem";
 import { ChainId } from "@frankencoin/zchf";
 import AppBox from "@components/AppBox";
 import DisplayTokenValue from "@components/DisplayTokenValue";
+import Note from "@components/Note";
 import Table from "@components/Table";
 import TableBody from "@components/Table/TableBody";
 import TableHeader from "@components/Table/TableHead";
@@ -20,7 +21,6 @@ export interface Column<T> {
 }
 
 interface Props<T> {
-	title: string;
 	columns: Column<T>[];
 	rows: T[];
 	rowKey: (row: T) => string;
@@ -28,10 +28,12 @@ interface Props<T> {
 	defaultTab?: string;
 	/** button at the end of each row */
 	action?: (row: T) => ReactElement;
+	/** information bar about a row, shown below all rows */
+	note?: (row: T) => string | undefined;
 }
 
-/** A titled table in the design of the first fallback app. The first column should use TokenCell. */
-export default function AssetTable<T>({ title, columns, rows, rowKey, defaultTab, action }: Props<T>) {
+/** Has no title, the dashboard shows it above the table. The first column should use TokenCell. */
+export default function AssetTable<T>({ columns, rows, rowKey, defaultTab, action, note }: Props<T>) {
 	const headers = columns.map((c) => c.header);
 	const subHeaders = columns.map((c) => c.subHeader);
 	const [tab, setTab] = useState(defaultTab ?? headers[0]);
@@ -47,6 +49,8 @@ export default function AssetTable<T>({ title, columns, rows, rowKey, defaultTab
 	});
 	if (reverse) sorted.reverse();
 
+	const notes = sorted.flatMap((row) => note?.(row) ?? []);
+
 	const handleTabOnChange = (header: string) => {
 		setReverse(tab === header ? !reverse : false);
 		setTab(header);
@@ -54,10 +58,12 @@ export default function AssetTable<T>({ title, columns, rows, rowKey, defaultTab
 
 	return (
 		<div>
-			<h3 className="mb-2 font-bold text-text-primary">{title}</h3>
 			<Table>
-				{/* On mobile, the header only offers sorting. */}
-				<div className={isSortable ? "" : "max-md:hidden"}>
+				<div
+					className={`rounded-t-lg bg-table-header-primary px-5 pb-3 pt-4 max-md:rounded-b-lg ${
+						isSortable ? "" : "max-md:hidden"
+					}`}
+				>
 					<TableHeader
 						headers={headers}
 						subHeaders={subHeaders}
@@ -74,7 +80,6 @@ export default function AssetTable<T>({ title, columns, rows, rowKey, defaultTab
 							headers={headers}
 							subHeaders={subHeaders}
 							tab={isSortable ? tab : ""}
-							className={isSortable ? "" : "max-md:rounded-t-lg"}
 							actionCol={action?.(row)}
 						>
 							{columns.map((c) => (
@@ -84,6 +89,13 @@ export default function AssetTable<T>({ title, columns, rows, rowKey, defaultTab
 					))}
 				</TableBody>
 			</Table>
+			{notes.length > 0 && (
+				<div className="mt-2 flex flex-col gap-2">
+					{notes.map((text) => (
+						<Note key={text}>{text}</Note>
+					))}
+				</div>
+			)}
 		</div>
 	);
 }

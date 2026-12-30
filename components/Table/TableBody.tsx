@@ -5,5 +5,5 @@ interface Props {
 }
 
 export default function TableBody({ children }: Props) {
-	return <div className="grid grid-cols-1">{children}</div>;
+	return <div className="mt-2 grid grid-cols-1 gap-2">{children}</div>;
 }

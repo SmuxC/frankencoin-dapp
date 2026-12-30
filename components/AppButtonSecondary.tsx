@@ -30,14 +30,14 @@ export default function AppButtonSecondary({
 	warning,
 	note,
 }: Props) {
-	const sizeClass = size === "small" ? "px-2 py-1 md:px-3 md:py-1 text-sm" : size === "medium" ? "py-2" : "py-3";
+	const sizeClass = size === "small" ? "!px-3 !py-1 text-sm" : size === "large" ? "!py-3" : "";
 
 	const btnClass = `btn ${className ?? ""} ${sizeClass} ${
 		disabled || isLoading
 			? "cursor-not-allowed bg-button-disabled text-button-textdisabled"
 			: active
-			? "border-2 border-button-hover bg-button-hover text-white"
-			: "bg-transparent border-2 border-button-disabled text-text-primary hover:border-button-hover hover:bg-button-hover hover:text-white"
+			? "border-button-default bg-button-default text-white"
+			: "border-button-default/50 bg-white/50 text-button-default hover:border-button-default hover:bg-button-default hover:text-white"
 	} ${width ?? "w-full"}`.trim();
 
 	const button = to ? (

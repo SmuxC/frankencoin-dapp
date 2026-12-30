@@ -41,23 +41,23 @@ export default function SortBySelect({ headers, tab, reverse = false, tabOnChang
 					}),
 					dropdownIndicator: (baseStyles) => ({
 						...baseStyles,
-						color: "#272B38",
+						color: "#212121",
 					}),
 					control: (baseStyles, state) => ({
 						...baseStyles,
-						backgroundColor: "#F5F6F9",
+						backgroundColor: "#FFFFFF",
 						borderRadius: "0.5rem", // This makes the main control rounder
 						borderWidth: "0",
 						boxShadow: "none", // Remove the focus shadow
 					}),
 					option: (baseStyles, state) => ({
 						...baseStyles,
-						backgroundColor: state.data.value == tab ? "#EAEBF0" : "transparent",
-						color: state.data.value == tab ? "#272B38" : "#272B38", // text color from option menu
+						backgroundColor: state.data.value == tab ? "#E8EEF6" : "transparent",
+						color: state.data.value == tab ? "#212121" : "#212121", // text color from option menu
 					}),
 					singleValue: (baseStyles) => ({
 						...baseStyles,
-						color: "#272B38", // text color of selected value
+						color: "#212121", // text color of selected value
 					}),
 					menu: (baseStyles) => ({
 						...baseStyles,

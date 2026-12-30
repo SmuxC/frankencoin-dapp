@@ -4,7 +4,7 @@ import { Assets, SavingsAsset, VaultAsset } from "../../lib/onchain/assets";
 import { useExit } from "../Exits/ExitContext";
 import { SavingsExit, VaultExit } from "../Exits/SavingsExits";
 import AssetTable, { Cell, TokenCell } from "./AssetTable";
-import { amount, NOT_READABLE, toNumber, until, zchf } from "./format";
+import { amount, NOT_READABLE, timeTo, toNumber, zchf } from "./format";
 
 interface Row {
 	name: string;
@@ -34,7 +34,6 @@ export default function SavingsTable({ chainId, assets, now }: { chainId: ChainI
 
 	return (
 		<AssetTable
-			title="Savings"
 			rows={rows}
 			rowKey={(r) => r.address}
 			action={exit && ((r) => (r.savings ? <SavingsExit savings={r.savings} /> : <VaultExit vault={r.vault!} />))}
@@ -61,7 +60,7 @@ export default function SavingsTable({ chainId, assets, now }: { chainId: ChainI
 				},
 				{
 					header: "State",
-					subHeader: "Time Left",
+					subHeader: "",
 					sortBy: (r) => (r.savings ? r.savings.lockedUntil : 0),
 					cell: (r) => <SavingsState row={r} now={now} />,
 				},
@@ -74,5 +73,6 @@ function SavingsState({ row, now }: { row: Row; now: number }) {
 	if (!row.savings) return <Cell value="Available" />; // the module behind the vault does not lock deposits
 	const { lockedUntil } = row.savings;
 	if (lockedUntil === undefined) return <Cell value={NOT_READABLE} />;
-	return lockedUntil > now ? <Cell value="Locked" sub={until(lockedUntil, now)} isWarning /> : <Cell value="Available" />;
+	if (row.savings.isBlocked) return <Cell value="Blocked" sub="interest cannot be paid out" isWarning />;
+	return lockedUntil > now ? <Cell value="Locked" sub={timeTo("unlocks", lockedUntil, now)} isWarning /> : <Cell value="Available" />;
 }

@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleQuestion } from "@fortawesome/free-solid-svg-icons";
 
+/** Written out, because Tailwind only creates classes that it finds as a whole in the code. */
+export const LOGO_SIZES = { 6: "w-6 h-6", 8: "w-8 h-8" };
+
 interface Props {
 	currency: string;
-	size?: number;
+	size?: keyof typeof LOGO_SIZES;
 	chain?: string;
 }
 
@@ -29,7 +32,7 @@ export default function TokenLogo({ currency, size = 8, chain }: Props) {
 
 	return imgExist ? (
 		<picture className=" relative">
-			<img src={src} className={`w-${size} h-${size} rounded-full`} alt="token-logo" onError={onImageError} />
+			<img src={src} className={`${LOGO_SIZES[size]} rounded-full`} alt="token-logo" onError={onImageError} />
 			{chain && (
 				<picture className="absolute -bottom-1 -right-1 p-[1px] rounded-full bg-card-input-border">
 					<img
@@ -42,6 +45,6 @@ export default function TokenLogo({ currency, size = 8, chain }: Props) {
 			)}
 		</picture>
 	) : (
-		<FontAwesomeIcon icon={faCircleQuestion} className={`w-${size} h-${size} mr-2`} />
+		<FontAwesomeIcon icon={faCircleQuestion} className={`${LOGO_SIZES[size]}`} />
 	);
 }

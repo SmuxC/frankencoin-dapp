@@ -50,6 +50,7 @@ async function savingsOn(fork: Fork) {
 		check(savings.length === 1 && problems.length === 0, `lookup: ${savings.length} found, ${problems.join()}`);
 		const [s] = savings;
 		check(s.saved === amount && s.interest! > 0n && s.lockedUntil === 0, `lookup: ${s.saved} saved, ${s.interest} interest`);
+		check(s.isBlocked === WITHOUT_PERMISSION.includes(chainId), `lookup: should ${s.isBlocked ? "not " : ""}be shown as blocked`);
 		if (WITHOUT_PERMISSION.includes(chainId)) {
 			for (const part of [undefined, amount / 2n]) {
 				const refused = await reason(simulate(exitSavings(s, USER, part), USER, chainId, [source]));
@@ -66,7 +67,7 @@ async function savingsOn(fork: Fork) {
 		await fork.rpc("evm_increaseTime", 60);
 		const hash = (await fork.rpc("eth_sendTransaction", { from: USER, ...everything, gas: numberToHex(gas!) })) as Hash;
 		await fork.mined(hash);
-		check((await waitForResult(hash, USER, chainId, [source])) === "success", `gas limit ${gas} should be enough`);
+		check((await waitForResult(hash, USER, chainId, [source]))?.status === "success", `gas limit ${gas} should be enough`);
 		const rest = (await fork.balance(zchf, USER)) - before;
 		check(half === total / 2n && near(half + rest, total, 10n), `got ${half} and ${rest}, expected ${total}`);
 		check((await lookup()).savings.length === 0, "nothing should be left");
@@ -137,7 +138,7 @@ async function limitedWallets(fork: Fork, half: 0 | 1) {
 			check(gas !== undefined && gas > 50_000n, `gas limit ${gas}`);
 			const before = await fork.balance(frankencoin, USER);
 			const hash = (await fork.rpc("eth_sendTransaction", { from: USER, ...call, gas: numberToHex(gas!) })) as Hash;
-			check((await waitForResult(hash, USER, 1, sources)) === "success", "should be confirmed");
+			check((await waitForResult(hash, USER, 1, sources))?.status === "success", "should be confirmed");
 			check((await fork.balance(frankencoin, USER)) - before === amount, "should be paid out");
 			console.log(
 				`     ${name}: ${assets.stats.requests} lookup requests, answered by the wallet: ${JSON.stringify(used)}, then`,
@@ -233,7 +234,7 @@ async function safes(fork: Fork) {
 			await simulate(call, safe, 1, [fork.source]);
 			check((await gasLimit(call, safe, 1, [fork.source])) === undefined, "a Safe should not get a gas limit");
 			const before = await fork.balance(main.frankencoin, safe);
-			check((await waitForResult(await execute(call), safe, 1, [fork.source])) === "success", "should be confirmed");
+			check((await waitForResult(await execute(call), safe, 1, [fork.source]))?.status === "success", "should be confirmed");
 			const got = (await fork.balance(main.frankencoin, safe)) - before;
 			check(near(got, s.saved! + s.interest!, 100n), `got ${got}, expected ${s.saved! + s.interest!}`);
 
@@ -242,7 +243,10 @@ async function safes(fork: Fork) {
 				const hash = await execute(failing, gas);
 				const { status } = (await fork.rpc("eth_getTransactionReceipt", hash)) as { status: string };
 				console.log(`     inner gas limit ${gas}: the withdrawal fails, status of the transaction ${Number(status)}`);
-				check((await waitForResult(hash, safe, 1, [fork.source])) === "reverted", `inner gas ${gas}: failure should be noticed`);
+				check(
+					(await waitForResult(hash, safe, 1, [fork.source]))?.status === "reverted",
+					`inner gas ${gas}: failure should be noticed`
+				);
 			}
 		});
 	}

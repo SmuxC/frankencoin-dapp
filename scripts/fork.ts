@@ -122,12 +122,12 @@ export class Fork {
 		const hash = (await this.rpc("eth_sendTransaction", { from: account, ...call, gas: numberToHex(gas ?? 5_000_000n) })) as Hash;
 		await this.mined(hash);
 		const result = await waitForResult(hash, account, this.chainId, [this.source]);
-		if (result === "success") return check(true, "sent");
+		if (result?.status === "success") return check(true, "sent");
 		const [tx, receipt] = (await Promise.all([
 			this.rpc("eth_getTransactionByHash", hash),
 			this.rpc("eth_getTransactionReceipt", hash),
 		])) as any[];
-		check(false, `transaction of ${account}: ${result}, used ${Number(receipt?.gasUsed)} of ${Number(tx?.gas)} gas`);
+		check(false, `transaction of ${account}: ${result?.status}, used ${Number(receipt?.gasUsed)} of ${Number(tx?.gas)} gas`);
 	}
 
 	/** Saves the pause between two questions of `waitForResult`. */

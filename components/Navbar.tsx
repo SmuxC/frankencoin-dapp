@@ -1,18 +1,20 @@
 import Link from "next/link";
+import NetworkSelect from "./NetworkSelect";
+import Settings from "./Settings";
 import WalletConnect from "./WalletConnect";
 
 export default function Navbar() {
 	return (
-		<div className="fixed top-0 left-0 right-0 z-10 backdrop-blur border-b-2 border-menu-separator/80 bg-menu-back/80">
-			<header className="flex items-center justify-between md:py-4 py-3 px-4 md:px-8 w-full">
-				<Link href="/" className="flex items-center gap-3">
-					<picture>
-						<img className="h-9 transition" src="/coin/zchf.png" alt="Logo" />
-					</picture>
-					<span className="max-md:hidden font-bold text-menu-text">Frankencoin Fallback</span>
-				</Link>
+		<header className="relative z-20 mx-auto flex max-w-[1228px] items-center justify-between gap-3 px-4 py-5 md:px-8">
+			{/* no space for it on phones */}
+			<Link href="/" className="whitespace-nowrap text-lg font-bold text-white max-sm:hidden">
+				Frankencoin Fallback
+			</Link>
+			<div className="ml-auto flex items-center gap-2 md:gap-3">
+				<NetworkSelect />
+				<Settings />
 				<WalletConnect />
-			</header>
-		</div>
+			</div>
+		</header>
 	);
 }
