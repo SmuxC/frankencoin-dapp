@@ -5,11 +5,8 @@ import { SupportedChains } from "@frankencoin/zchf";
 import { publicRpcUrls } from "./lib/onchain/rpc";
 
 // Everything in here ends up in the published files. No secrets, no RPC keys.
-export const CONFIG = {
-	app: process.env.NEXT_PUBLIC_APP_URL || "https://frankencoin.velebit.eth.limo",
-	// WalletConnect is only offered if this is set
-	walletConnectId: process.env.NEXT_PUBLIC_WAGMI_ID || undefined,
-};
+/** Project ID of WalletConnect (Reown). It is public, and it is here so that everyone builds the same files. */
+const WALLET_CONNECT_ID = "58a8dcf9bdb2d43ead2a4dce85fe0202";
 
 export const WAGMI_CHAIN = SupportedChains["mainnet"];
 export const WAGMI_CHAINS = Object.values(SupportedChains);
@@ -19,7 +16,7 @@ const transports = Object.fromEntries(WAGMI_CHAINS.map((c) => [c.id, fallback(pu
 
 const createWalletConnect = () =>
 	walletConnect({
-		projectId: CONFIG.walletConnectId!,
+		projectId: WALLET_CONNECT_ID,
 		// The app shows the link itself. The window of WalletConnect loads fonts and images from other servers.
 		showQrModal: false,
 		telemetryEnabled: false,
@@ -35,7 +32,7 @@ const createWalletConnect = () =>
 /** Whether the user was connected through WalletConnect when the page was last open. */
 function wasWalletConnect(): boolean {
 	try {
-		if (!CONFIG.walletConnectId || typeof window === "undefined") return false;
+		if (typeof window === "undefined") return false;
 		const isLast = JSON.parse(window.localStorage.getItem("wagmi.recentConnectorId") ?? "null") === "walletConnect";
 		return isLast && !!JSON.parse(window.localStorage.getItem("wagmi.store") ?? "null")?.state?.current;
 	} catch {

@@ -1,0 +1,2 @@
+# The same line endings everywhere, otherwise a build on Windows gets another IPFS hash
+* text=auto eol=lf

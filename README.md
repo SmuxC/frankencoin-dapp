@@ -43,4 +43,16 @@ yarn build
 
 The site is written to `out/`. It uses absolute paths, so open it at the root of a domain, for example `eth.limo` or a subdomain gateway. It does not work under a path such as `/ipfs/<hash>/`.
 
-All settings in `.env.example` are optional. To offer WalletConnect, put a project ID in `.env.local` before the build. The ID becomes part of the published files, so a build with another ID, or without one, gets another IPFS hash.
+No settings or keys are needed.
+
+### Check a release
+
+The same source always gives the same files, so anyone can build a release and compare the IPFS hash. Download or clone the release, change nothing, and run:
+
+```bash
+yarn install --frozen-lockfile
+yarn build
+npx ipfs-car@3.1.0 pack out --no-wrap --output site.car
+```
+
+The last command prints the hash. Upload `site.car` to keep it: a service that gets the folder may calculate another one.

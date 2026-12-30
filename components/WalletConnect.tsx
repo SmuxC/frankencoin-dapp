@@ -3,7 +3,7 @@ import { Connector, useConnect, useConnection, useConnectors, useDisconnect } fr
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCaretDown, faWallet } from "@fortawesome/free-solid-svg-icons";
 import { shortenAddress } from "@utils";
-import { CONFIG, getWalletConnect } from "../app.config";
+import { getWalletConnect } from "../app.config";
 import AppButton from "./AppButton";
 import AppDialog from "./AppDialog";
 import Dropdown, { DropdownItem } from "./Dropdown";
@@ -135,9 +135,7 @@ function WalletList({ onConnected, onPairing }: { onConnected: () => void; onPai
 					No browser wallet found. Install one, or open this page in the browser of your wallet app.
 				</div>
 			)}
-			{CONFIG.walletConnectId && (
-				<WalletRow icon="/icons/wallet-connect.svg" name="WalletConnect" disabled={isPending} onClick={onPairing} />
-			)}
+			<WalletRow icon="/icons/wallet-connect.svg" name="WalletConnect" disabled={isPending} onClick={onPairing} />
 			{isPending && <div className="px-3 py-2 text-sm text-text-secondary">Confirm the connection in your wallet.</div>}
 			{error && <div className="break-words px-3 py-2 text-sm text-text-warning">{error.message.split("\n")[0]}</div>}
 		</div>
